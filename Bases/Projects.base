@@ -1,0 +1,39 @@
+filters:
+  and:
+    - file.inFolder("02 Projects")
+formulas:
+  days_left: 'if(due, (date(due) - today()).days, "")'
+properties:
+  formula.days_left:
+    displayName: Days left
+views:
+  - type: table
+    name: Active
+    filters:
+      and:
+        - 'status == "active"'
+    sort:
+      - property: due
+        direction: ASC
+    order:
+      - file.name
+      - area
+      - next_step
+      - due
+      - formula.days_left
+  - type: kanban
+    name: Board
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - file.name
+      - area
+      - due
+  - type: table
+    name: All projects
+    order:
+      - file.name
+      - status
+      - area
+      - due

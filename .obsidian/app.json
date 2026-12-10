@@ -1,0 +1,11 @@
+{
+  "newFileLocation": "folder",
+  "newFileFolderPath": "01 Inbox",
+  "attachmentFolderPath": "07 Reference/Attachments",
+  "alwaysUpdateLinks": true,
+  "showUnsupportedFiles": false,
+  "userIgnoreFilters": [
+    "Templates/",
+    ".claude/"
+  ]
+}

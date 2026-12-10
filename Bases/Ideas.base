@@ -1,0 +1,77 @@
+filters:
+  and:
+    - file.inFolder("06 Ideas")
+    - 'status != "done"'
+formulas:
+  score: '(impact * urgency * energy / effort).round(1)'
+  verdict: 'if((impact * urgency * energy / effort) >= 15, "🔥 Do it now", if((impact * urgency * energy / effort) >= 6, "📅 Schedule it", "🅿️ Park it"))'
+properties:
+  note.impact:
+    displayName: Impact
+  note.urgency:
+    displayName: Urgency
+  note.energy:
+    displayName: Energy fit
+  note.effort:
+    displayName: Effort
+  formula.score:
+    displayName: Lock-in score
+  formula.verdict:
+    displayName: Verdict
+views:
+  - type: table
+    name: Do it now
+    filters:
+      and:
+        - 'formula.score >= 15'
+    sort:
+      - property: formula.score
+        direction: DESC
+    order:
+      - file.name
+      - area
+      - formula.score
+      - impact
+      - urgency
+      - energy
+      - effort
+  - type: table
+    name: Schedule it
+    filters:
+      and:
+        - 'formula.score >= 6'
+        - 'formula.score < 15'
+    sort:
+      - property: formula.score
+        direction: DESC
+    order:
+      - file.name
+      - area
+      - formula.score
+  - type: table
+    name: Parked
+    filters:
+      and:
+        - 'formula.score < 6'
+    sort:
+      - property: formula.score
+        direction: DESC
+    order:
+      - file.name
+      - area
+      - formula.score
+  - type: table
+    name: All ideas
+    sort:
+      - property: formula.score
+        direction: DESC
+    order:
+      - file.name
+      - area
+      - formula.verdict
+      - formula.score
+      - impact
+      - urgency
+      - energy
+      - effort
+      - status

@@ -1,0 +1,45 @@
+{
+  "data_version": 2,
+  "command_timeout": 5,
+  "templates_folder": "Templates",
+  "templates_pairs": [],
+  "trigger_on_file_creation_mode": "folder",
+  "only_trigger_for_matching_files": false,
+  "auto_jump_to_cursor": true,
+  "jump_to_cursor_after_file_name": false,
+  "shell_path": "",
+  "user_scripts_folder": "",
+  "folder_templates": [
+    {
+      "folder": "06 Ideas",
+      "template": "Templates/Idea.md"
+    },
+    {
+      "folder": "02 Projects",
+      "template": "Templates/Project.md"
+    },
+    {
+      "folder": "05 Decisions",
+      "template": "Templates/Decision.md"
+    },
+    {
+      "folder": "08 Reviews",
+      "template": "Templates/Weekly Review.md"
+    },
+    {
+      "folder": "09 Records",
+      "template": "Templates/Record.md"
+    },
+    {
+      "folder": "Daily",
+      "template": "Templates/Daily.md"
+    }
+  ],
+  "file_templates": [],
+  "syntax_highlighting": true,
+  "syntax_highlighting_mobile": false,
+  "enabled_templates_hotkeys": [],
+  "startup_templates": [],
+  "intellisense_render": "1",
+  "ignore_folders_on_creation": []
+}
