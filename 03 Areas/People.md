@@ -1,13 +1,13 @@
 ---
 type: area
+updated: 2026-12-10
 ---
 # People
 
-## Current focus
-
-
-## Ongoing
-- 
+## Close
+- **Tristan**: my brother
+- **Someya**: ex-girlfriend (just broke up, Dec 2026; not sure if it's final)
+- **Friends:** Chiddy, Bryan, Jeannie, Gavino, Djamel
 
 ## Linked projects
 ```base

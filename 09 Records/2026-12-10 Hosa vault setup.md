@@ -11,9 +11,10 @@ Installed Obsidian 1.15.1 and created the Hosa vault. Claude watched 8 TikToks a
 
 ## Decisions made
 - The vault is for everything, not just one area.
-- Skipped Roblox, Figma, Codex, TradingView and Obsidian Git for now.
+- Skipped Roblox, Figma, Codex and TradingView.
+- Added Obsidian Git: the vault backs up to the private GitHub repo 92hosa/hosa-vault every 30 minutes.
 
 ## Follow-ups
 - [ ] About Me onboarding interview
 - [ ] Consider Claude skills: Grill Me / Superpowers, Humanizer, Teach, Caveman
-- [ ] Obsidian Git backup (needs a GitHub account and Git for Windows)
+- [x] Obsidian Git backup to GitHub
