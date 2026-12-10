@@ -38,3 +38,4 @@ LIMIT 8
 | **08 Reviews** | Weekly reviews |
 | **09 Records** | Summaries of Claude chats |
 | [[Profile|About Me]] | Who you are, so Claude always has context |
+| **99 Archive** | Finished or old stuff, kept but out of the way |

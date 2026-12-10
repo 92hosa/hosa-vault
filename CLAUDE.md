@@ -19,6 +19,8 @@ This is Dylan's "Hosa" vault: a second brain for everything (work, money, health
 - `09 Records/`: a short summary of each meaningful Claude chat (use `Templates/Record.md`)
 - `Daily/`: daily notes named YYYY-MM-DD
 - `Briefs/`: project briefs (scheduled or parked ideas, with reasons)
+- `99 Archive/`: finished projects and old notes (move here, never delete)
+- How-to guides live in `07 Reference/Guides/`
 
 ## Lock-in score
 Impact × Urgency × Energy fit ÷ Effort. 15+ do it now, 6+ schedule it, under 6 park it. When Dylan has a new idea, help him score it honestly and file it in `06 Ideas/`.
@@ -29,4 +31,11 @@ Impact × Urgency × Energy fit ÷ Effort. 15+ do it now, 6+ schedule it, under 
 - Use the Obsidian skills (official Obsidian plugin for Claude) for Obsidian Markdown, Bases and Canvas syntax.
 - Never delete notes without asking.
 - One main project at a time (currently: `02 Projects/Scout page.md`). New ideas go to the Inbox or Ideas with a Lock-in score, not straight into action.
-- Never create accounts, type or store passwords, or pay for anything. Dylan does those himself.
+- What Claude can do with Dylan's OK (asked each time, in chat): create an account (Dylan types the password and any verification code), buy something after confirming the item and total, send a message, publish or post.
+- What Claude never does, even with permission: type or store passwords, solve CAPTCHAs, click Windows "allow changes" (UAC) prompts, or trade stocks or crypto. Dylan does those himself.
+
+## Learning loop (so Dylan never repeats himself)
+- When Dylan corrects you, states a preference or a fact about himself, add one line to `07 Reference/Lessons.md` (or the right note in `About Me/`) before the session ends. Read `Lessons.md` at the start of every session.
+- When a task repeats 3+ times, suggest turning it into a skill (skill-creator).
+- Never ask Dylan something the vault already answers. Look first.
+- At the start of a session, check `09 Records/Session logs/` for logs with `summarized: false` (except the current session's). For each: add anything important to the right notes and `07 Reference/Lessons.md`, then set `summarized: true`. Keep it quick; skip small talk.

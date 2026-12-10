@@ -34,12 +34,15 @@
 
 ## Limits we hit in the chat (useful to know)
 - From the claude.ai chat, writing to `.claude/` and `.git/` in the vault was blocked. **In Claude Code you can do this**, e.g. install the Obsidian skills into the vault with `/plugin marketplace add obsidianmd/obsidian-skills` then `/plugin install obsidian@obsidian-skills`.
-- Claude must not create accounts, solve CAPTCHAs, type passwords, store passwords or pay for anything. Hosa does those himself.
+- With Hosa's OK each time, Claude can create accounts (Hosa types passwords and codes), buy things after confirming the item and total, and post or send messages. Claude never types or stores passwords, solves CAPTCHAs or trades, even with permission.
 - Windows "allow changes" (UAC) prompts can only be clicked by Hosa.
 
+## Status update (10 Dec 2026, evening, Claude Code)
+Now running in Claude Code. Latest record: `09 Records/2026-12-10 Moved to Claude Code.md`. The scout page is **@hosaheardit (Hosa Heard It)**, faceless: stitch + end card. A daily 8:30 scheduled task (Sonnet) writes the draft and end card into `02 Projects/Scout drafts/`. **Save usage:** start fresh sessions, use Sonnet for routine work (see `07 Reference/How to use Claude cheaply.md`).
+
 ## Open tasks (pick up here)
-1. Hosa picks a page name and creates the scout TikTok account himself (`02 Projects/Scout page.md`), then posts the drafts in `02 Projects/Scout page - first 7 posts.md`.
-2. Re-check the artist list before posting. Follower counts were taken on 10 Dec 2026.
+1. Hosa posts the daily drafts from `02 Projects/Scout drafts/` (method in `02 Projects/Scout page - launch kit.md`).
+2. Week 2: promote the best post. Week 3: paid features. Day 14: review the format.
 3. Hosa claims the Rent Tax Credit on Revenue myAccount and checks his first payslip; update `03 Areas/Money.md`.
 4. Apply for the learner permit (NDLS).
 5. Weekly review each Sunday (`08 Reviews`).
