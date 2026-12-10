@@ -29,7 +29,7 @@ const ARMOR_LOOK = {
 function dressArmor(P, id, female) {
   const L = ARMOR_LOOK[id]; if (!L) return;
   const main = mat(L.main), dark = mat(new THREE.Color(L.main).multiplyScalar(.55).getHex()), gl = mat(L.glow, {em: 2}), light = mat(new THREE.Color(L.main).lerp(new THREE.Color(0xffffff), .35).getHex());
-  const cry = new THREE.MeshToonMaterial({color: new THREE.Color(L.main).lerp(new THREE.Color(L.glow), .25), gradientMap: TOON_RAMP, emissive: new THREE.Color(L.main), emissiveIntensity: .35, flatShading: true});
+  const cry = new THREE.MeshStandardMaterial({color: new THREE.Color(L.main).multiplyScalar(.75), metalness: .2, roughness: .08, emissive: new THREE.Color(L.glow), emissiveIntensity: .22, flatShading: true, transparent: true, opacity: .9});
   const oct = (r) => new THREE.OctahedronGeometry(r, 0), head = P.head, body = P.body, sx = female ? .33 : .38;
   const shard = (parent, x, y, z, h, w, rx, rz, m = cry) => { const o = P_(oct(1), m, [x, y, z], [w, h, w], [rx, 0, rz]); parent.add(o); return o; };
   function P_(g, m, p, s, r) { const o = new THREE.Mesh(g, m); o.position.set(...p); if (s) o.scale.set(...s); if (r) o.rotation.set(...r); o.castShadow = true; return o; }

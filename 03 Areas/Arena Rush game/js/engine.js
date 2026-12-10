@@ -82,6 +82,7 @@ function musicTick() {
 }
 
 /* ---------------- graphics setup ---------------- */
+let COMPOSER = null, BLOOM = null;
 function initGfx() {
   const q = S.settings.quality;
   R = new THREE.WebGLRenderer({canvas: $('gl'), antialias: q !== 'low', powerPreference: 'high-performance'});
@@ -101,6 +102,13 @@ function initGfx() {
   PARTS = new Particles(2500, true); SMOKE = new Particles(900, false);
   SCN.add(PARTS.points); SCN.add(SMOKE.points);
   HUD = $('hud'); HX = HUD.getContext('2d');
+  if (q !== 'low' && THREE.EffectComposer) {
+    // glow: bright parts (muzzle flashes, energy, crystals) bleed light like a real game
+    COMPOSER = new THREE.EffectComposer(R);
+    COMPOSER.addPass(new THREE.RenderPass(SCN, CAM));
+    BLOOM = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), q === 'high' ? .55 : .4, .4, .96);
+    COMPOSER.addPass(BLOOM); COMPOSER.addPass(new THREE.OutputPass());
+  }
   resize(); addEventListener('resize', resize);
   setupInput();
 }
@@ -108,6 +116,7 @@ function resize() {
   W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
   const q = S.settings.quality, pr = Math.min(devicePixelRatio || 1, q === 'low' ? 1 : q === 'med' ? 1.5 : 2);
   R.setPixelRatio(pr); R.setSize(W, H, false);
+  if (COMPOSER) { COMPOSER.setPixelRatio(pr); COMPOSER.setSize(W, H); if (BLOOM && S.settings.quality !== 'high') BLOOM.resolution.set(W / 2, H / 2); }
   CAM.aspect = W / H; CAM.updateProjectionMatrix();
   HUD.width = W * DPR; HUD.height = H * DPR;
   const cs = getComputedStyle($('safe'));
@@ -594,12 +603,14 @@ function enemyShoot(e, a, spd, dmg, col = 0x7dff5a, big = .22) {
 }
 function updateEnemies(dt) {
   const list = G.enemies;
+  updateCorpses(dt);
   for (const e of list) {
     if (e.dead) continue;
     const P = e.P;
     if (e.spawnT > 0) {
       e.spawnT -= dt; const k = 1 - Math.max(0, e.spawnT) / (e.boss ? 1.4 : .7);
-      P.root.position.set(e.x, e.fly ? 0 : -2 * (1 - k), e.z); P.root.scale.setScalar(e.scale * (.4 + .6 * k));
+      if (P.rig) { P.rig.mixer.update(dt); P.root.position.set(e.x, 0, e.z); P.root.scale.setScalar(e.scale); }
+      else { P.root.position.set(e.x, e.fly ? 0 : -2 * (1 - k), e.z); P.root.scale.setScalar(e.scale * (.4 + .6 * k)); }
       if (Math.random() < .5) SMOKE.add(e.x + rnd(-.5, .5), .2, e.z + rnd(-.5, .5), 0, 1.5, 0, .6, .5, 1, COL.dust, .6, 0, 1);
       continue;
     }
@@ -617,12 +628,29 @@ function updateEnemies(dt) {
     let vx = dx / d, vz = dz / d, speed = e.spd * sl;
     if (e.boss) { const r = bossUpdate(e, dt, t, dx, dz, d); vx = r.vx; vz = r.vz; speed = r.speed * sl; }
     else if (e.d.ranged) {
-      const near = e.type === 'drone' ? 8 : 7, far = e.type === 'drone' ? 11 : 9.5;
+      const near = e.type === 'drone' ? 8 : e.d.snipe ? 11 : 7, far = e.type === 'drone' ? 11 : e.d.snipe ? 15 : 9.5;
+      if (e.d.snipe && e.aimT > 0) {
+        // sniper: holds still, shows a red aim line, then fires one fast shot
+        e.aimT -= dt; speed = 0; if (t) e.ang = Math.atan2(dz, dx);
+        if (!e.laser) { e.laser = new THREE.Mesh(new THREE.BoxGeometry(1, .05, .05), new THREE.MeshBasicMaterial({color: 0xff3030, transparent: true, opacity: .7})); FXG.add(e.laser); }
+        const L = 16; e.laser.scale.x = L; e.laser.position.set(e.x + Math.cos(e.ang) * L / 2, 1.3, e.z + Math.sin(e.ang) * L / 2); e.laser.rotation.y = -e.ang; e.laser.material.opacity = .25 + (1 - e.aimT) * .6 + Math.sin(G.t * 40) * .1;
+        if (e.aimT <= 0) { FXG.remove(e.laser); e.laser = null; enemyShoot(e, e.ang, 26, e.dmg * G.dmgMul, 0xffe07a, .22); e.atkCd = 3.2; tone(1200, .08, 'square', .03, -900); }
+      } else if (e.atkCd <= 0 && d < 17 && t && e.d.snipe) { e.aimT = 1; tone(1800, .3, 'sine', .015, 200); }
+      else if (e.atkCd <= 0 && d < 15 && t && e.d.summon) {
+        // necromancer: raises two skeletons beside it
+        e.castT = .8; e.atkCd = 7;
+        if (G.enemies.length < 38) for (let i = 0; i < 2; i++) { const a2 = Math.random() * TAU, sx = e.x + Math.cos(a2) * 1.8, sz = e.z + Math.sin(a2) * 1.8; if (solidAt(sx, sz)) continue; const m2 = spawnEnemy('walker', {}); m2.x = sx; m2.z = sz; m2.P.root.position.set(sx, 0, sz); m2.summoned = true; ring(sx, sz, .2, 1.4, 0xa36bff, .5); }
+        burst(e.x, 2, e.z, C3(0xa36bff), 14, 3, .6, .3); tone(160, .5, 'sawtooth', .03, 120);
+        if (d < 9) enemyShoot(e, Math.atan2(dz, dx), 9, e.dmg * G.dmgMul, 0xa36bff, .3);
+      }
+      if (e.d.snipe || e.d.summon) { if (d > far) {} else if (d < near) { vx = -vx; vz = -vz; } else { const tvx = vx; vx = -vz * e.strafe; vz = tvx * e.strafe; } }
+      else {
       if (d > far) {} else if (d < near) { vx = -vx; vz = -vz; } else { const tvx = vx; vx = -vz * e.strafe; vz = tvx * e.strafe; if (Math.random() < .005) e.strafe *= -1; }
       if (e.atkCd <= 0 && d < 15 && t) {
         const a = Math.atan2(dz, dx);
         if (e.type === 'drone') { for (let i = 0; i < 3; i++) G.timers.push({t: i * .14, fn: () => { if (!e.dead && !G.over) enemyShoot(e, a + rnd(-.08, .08), 13, e.dmg * G.dmgMul, 0x52d6ff, .18); }}); e.atkCd = 2.6; tone(900, .06, 'square', .015, -300); }
         else { enemyShoot(e, a, 10, e.dmg * G.dmgMul, 0x9dff5a, .3); e.atkCd = 2.2; if (P.sac) P.sac.scale.setScalar(1.4); tone(220, .12, 'sawtooth', .025, -80); }
+      }
       }
       if (P.sac) P.sac.scale.lerp(new THREE.Vector3(1, 1, 1), dt * 5);
     } else if (e.d.explode) {
@@ -660,6 +688,7 @@ function updateEnemies(dt) {
     P.root.position.set(e.x, 0, e.z); P.root.rotation.y = Math.PI / 2 - e.ang;
     const mv = Math.hypot(e.vx, e.vz);
     e.walk += dt * mv * 2.2;
+    if (P.rig) animEnemyRig(e, P, dt, mv);
     const sw = Math.sin(e.walk) * Math.min(.8, mv * .2);
     P.legs.forEach((l, i) => l.rotation.x = (i % 2 ? sw : -sw));
     if (P.arms.length && e.d.model !== 'crawler') { const base = e.wind > 0 ? -2.6 : e.type === 'brute' ? -.9 : -1.45; P.arms.forEach((a, i) => a.rotation.x = base + Math.sin(e.walk + i) * .15); }
@@ -676,6 +705,12 @@ function hitEnemy(e, dmg, src, kx, kz, o = {}) {
   if (e.dead || e.spawnT > 0) return;
   const tw = G.twist || {};
   let crit = false;
+  if (e.d.block && (kx || kz) && !o.boom) {
+    // shield in front: shots from the front do a quarter damage; flank it or use explosives
+    const kl = Math.hypot(kx, kz) || 1;
+    if ((kx / kl) * Math.cos(e.ang) + (kz / kl) * Math.sin(e.ang) < -.35) { dmg *= .25; e.blockFx = (e.blockFx || 0) - 1;
+      if (e.blockFx <= 0) { e.blockFx = 6; burst(e.x + Math.cos(e.ang) * .7, 1.2, e.z + Math.sin(e.ang) * .7, C3(0x9fd0ff), 4, 4, .25, .15); popText(e.x, e.z, 'BLOCK', '#9fd0ff', 13); tone(1400, .04, 'square', .012, -400); } }
+  }
   if (src && Math.random() < src.st.crit) { crit = true; dmg *= 1 + src.st.critDmg; }
   dmg *= tw.pDmg || 1;
   e.hp -= dmg; e.flash = .08;
@@ -701,7 +736,8 @@ function chainLightning(from, dmg, src, n, col) {
 function killEnemy(e, src, exploded) {
   if (e.dead) return; e.dead = true;
   const d = e.d, tw = G.twist || {};
-  ACTORS.remove(e.P.root);
+  if (e.laser) { FXG.remove(e.laser); e.laser = null; }
+  if (!rigCorpse(e)) ACTORS.remove(e.P.root);
   G.kills++; G.combo++; G.comboT = 2.2; G.bestCombo = Math.max(G.bestCombo, G.combo);
   const gooCol = d.model === 'crawler' || d.model === 'queen' ? 0xb07dff : d.model === 'drone' ? 0x52d6ff : d.model === 'overmind' ? 0xff4fa3 : 0x7dff5a;
   burst(e.x, 1, e.z, C3(gooCol), e.boss ? 120 : 16, e.boss ? 9 : 5, .7, e.boss ? .6 : .3, 4, 9);
@@ -720,6 +756,8 @@ function killEnemy(e, src, exploded) {
   if (G.obj && G.obj.type === 'collect' && (e.elite || Math.random() < .13)) dropPickup('core', e.x, e.z, 1);
   if (e.elite) { G.elitesKilled++; G.hitStop = .05; shake(6); }
   if (d.model === 'brute') { G.hitStop = Math.max(G.hitStop, .04); shake(5); }
+  if (src && src.wid) masteryKill(src.wid);
+  if (src && !src.ai) { questAdd('kills'); if (e.elite) questAdd('elites'); if (e.boss) questAdd('bosses'); }
   if (src && src.st.leech) src.hp = Math.min(src.maxhp, src.hp + src.st.leech);
   if (src) src.ult = Math.min(100, src.ult + (e.elite ? 12 : 3.5) * (1 + (src.st.ultGain || 0)));
   if (src && src.st && src.st.killBoom && !e.boss && !exploded && Math.random() < src.st.killBoom) explode(e.x, e.z, 2.4, 30 * src.st.dmg, src, {col: 0xff6b5a, weak: 1});
@@ -752,7 +790,7 @@ function explode(x, z, radius, dmg, src, o = {}) {
   flashLight(x, z, col, 60 + radius * 15, .25, 2);
   shake(Math.min(12, radius * 1.8)); SND.boom(radius > 4);
   if (src !== 'enemy') {
-    for (const e of G.enemies) { if (e.dead || e.spawnT > 0) continue; const d = dst(e.x, e.z, x, z); if (d < radius + e.r) hitEnemy(e, dmg * (d < radius * .5 ? 1 : .65), src, (e.x - x) / (d || 1), (e.z - z) / (d || 1), {kb: 2.5}); }
+    for (const e of G.enemies) { if (e.dead || e.spawnT > 0) continue; const d = dst(e.x, e.z, x, z); if (d < radius + e.r) hitEnemy(e, dmg * (d < radius * .5 ? 1 : .65), src, (e.x - x) / (d || 1), (e.z - z) / (d || 1), {boom: 1, kb: 2.5}); }
   } else {
     for (const f of G.fighters) { const d = dst(f.x, f.z, x, z); if (d < radius + .4) hurtFighter(f, dmg * (o.weak ? .5 : 1), x, z); }
     if (G.gen && dst(G.gen.x, G.gen.z, x, z) < radius + G.gen.r) damageTarget(G.gen, dmg, x, z);
@@ -1014,8 +1052,8 @@ function nextWave() {
     const md = G.md; pool = md.pool; count = 8 + w * 4 + G.m * 2 + G.c * 4; eliteChance = G.c * .04 + (w === G.waveTotal ? .08 : 0);
     if (w === G.waveTotal && pool.includes('brute')) count += 2;
   } else {
-    const all = ['walker', 'walker', 'runner', 'crawler', 'spitter', 'bloater', 'drone', 'brute'];
-    const unlocked = w < 2 ? 1 : w < 3 ? 3 : w < 5 ? 4 : w < 7 ? 5 : w < 9 ? 6 : w < 12 ? 7 : 8;
+    const all = ['walker', 'walker', 'runner', 'crawler', 'spitter', 'bloater', 'drone', 'brute', 'shield', 'sniper', 'necro'];
+    const unlocked = w < 2 ? 1 : w < 3 ? 3 : w < 5 ? 4 : w < 7 ? 5 : w < 9 ? 6 : w < 12 ? 7 : w < 14 ? 8 : w < 16 ? 9 : w < 18 ? 10 : 11;
     pool = all.slice(0, unlocked); count = 6 + Math.floor(w * 3.4); eliteChance = Math.min(.25, (w - 4) * .015);
     const df = DIFFS[G.diff];
     G.hpMul = df.hp * (1 + (w - 1) * .14 + Math.max(0, w - 15) * .06); G.dmgMul = df.dmg * (1 + (w - 1) * .045); G.spdMul = 1 + Math.min(.35, w * .012);
@@ -1112,15 +1150,17 @@ function finishGame(win) {
       r.coins += 150 + 70 * (G.c * 6 + G.m); r.xp += 60 + 35 * (G.c * 6 + G.m);
       if (r.first) { r.boxes.push(G.m === 5 ? (G.c >= 2 ? "mythic" : "elite") : G.c === 0 ? 'supply' : 'elite'); r.shards += 10; }
       if (G.m === 5 && G.c === 0) S.stats.ch1 = 1; if (G.m === 5 && G.c === 2) S.stats.ch3 = 1; if (G.m === 5 && G.c === 3) S.stats.ch4 = 1;
-      S.stats.missions++;
+      S.stats.missions++; questAdd('missions');
     } else r.xp = Math.round(r.xp * .5);
   } else if (G.mode === 'endless') {
     const best = G.wave - (win ? 0 : 1);
     if (best > S.endless[G.diff]) { S.endless[G.diff] = best; r.newBest = true; }
     S.stats.bestWave = Math.max(S.stats.bestWave, best); if (G.diff === 'hell') S.stats.hellWave = Math.max(S.stats.hellWave, best);
-    r.wave = best;
+    r.wave = best; questAdd('wave', best);
   } else if (G.mode === 'bossrush') { r.wave = G.bossIdx; if (G.bossIdx > S.bossRush) { S.bossRush = G.bossIdx; r.newBest = true; } }
   else if (G.mode === 'daily' && win) { r.shards += 40; r.boxes.push('elite'); S.dailyDone = today(); S.stats.dailies++; }
+  if (petCoinBonus()) r.coins = Math.round(r.coins * (1 + petCoinBonus()));
+  questAdd('games'); questAdd('coins', r.coins);
   S.coins += r.coins; S.shards += r.shards; S.stats.kills += G.kills; S.stats.bestCombo = Math.max(S.stats.bestCombo || 0, G.bestCombo); S.stats.bosses += G.bossesKilled;
   for (const b of r.boxes) S.boxes[b] = (S.boxes[b] || 0) + 1;
   if (S.boost.coins > 0) S.boost.coins--;
@@ -1154,6 +1194,7 @@ function buildMenuScene() {
   const ped = M(cy(3.2, 3.4, .2, 32), mat(0x1b2030, {metal: .6, rough: .3}), 0, .1, 0); ped.receiveShadow = true; ACTORS.add(ped);
   const rim = M(new THREE.TorusGeometry(3.3, .06, 8, 48), glow(0x3dfcff), 0, .2, 0, false); rim.rotation.x = Math.PI / 2; ACTORS.add(rim);
   MENU = {a, b, t: 0};
+  const pid = petsSave().active; if (pid && petLevel(pid)) { MENU.pet = petModel(pid); MENU.pet.position.set(-2.4, 2.4, -.6); ACTORS.add(MENU.pet); }
 }
 function updateMenuScene(dt) {
   if (!MENU) return;
@@ -1162,8 +1203,8 @@ function updateMenuScene(dt) {
   if (scr === 'heroes') {
     // close-up on the hero being edited, pushed to the left of the panel
     const hx = (UI.heroTab === S.hero ? -1.1 : 1.1), sx = W > 700 ? 1.35 : .9;
-    CAM.position.set(hx + sx + Math.sin(t * .4) * .6, 1.9, 3.6 * (W / H < 1 ? 1.5 : 1));
-    CAM.lookAt(hx + sx, 1.45, 0);
+    CAM.position.set(hx + sx + Math.sin(t * .4) * .6, 2.1, 4.3 * (W / H < 1 ? 1.5 : 1));
+    CAM.lookAt(hx + sx, 1.5, 0);
   } else {
     const side = W / H > 1.2 ? -.35 : 0; // heroes sit between the menu columns
     CAM.position.set(Math.sin(t * .15) * 4 * k + side * 4, 2.6 + .6 * k, 7.5 * k + Math.cos(t * .15) * 1.2);
@@ -1173,6 +1214,7 @@ function updateMenuScene(dt) {
   if (ARENA && ARENA.anim) for (const fn of ARENA.anim) fn(dt);
 
   SUN.position.set(8, 16, 10); SUN.target.position.set(0, 0, 0);
+  if (MENU.pet) { const pm = MENU.pet; pm.position.y = 2.4 + Math.sin(t * 2.5) * .15; pm.rotation.y = .4 + Math.sin(t * .8) * .3; pm.userData.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(t * 18) * .6); }
   for (const [m, ph] of [[MENU.a, 0], [MENU.b, 1.3]]) {
     animArmor(m, t + ph, dt, false);
     if (m.rig) { if (m.rig.cur_full !== 'full:Idle') rigPlay(m.rig, 'full', 'Idle'); m.rig.mixer.update(dt); continue; }
@@ -1191,7 +1233,7 @@ function update(dt) {
   updateEnemies(dt);
   updateBullets(dt);
   updatePickups(dt);
-  updateCombatExtras(dt);
+  updateCombatExtras(dt); updatePet(dt);
   for (let i = G.timers.length - 1; i >= 0; i--) { const t = G.timers[i]; t.t -= dt; if (t.t <= 0) { G.timers.splice(i, 1); t.fn(); } }
   if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.coinSnd = 0;
@@ -1209,8 +1251,8 @@ function update(dt) {
   const k = W / H < 1 ? 1.55 : W / H < 1.4 ? 1.2 : 1;
   camShake.v *= Math.exp(-9 * dt);
   const sh = camShake.v * .04;
-  CAM.position.set(camPos.x + rnd(-sh, sh), 16.5 * k + rnd(-sh, sh), camPos.z + 11 * k);
-  CAM.lookAt(camPos.x, 0, camPos.z + .5);
+  CAM.position.set(camPos.x + rnd(-sh, sh), 14.5 * k + rnd(-sh, sh), camPos.z + 12.5 * k);
+  CAM.lookAt(camPos.x, .6, camPos.z + .3);
   SUN.position.set(camPos.x + 10, 22, camPos.z + 8); SUN.target.position.set(camPos.x, 0, camPos.z);
   HEROLIGHT.position.set(fx, 5, fz + 1.5); HEROLIGHT.intensity = 60;
 }
@@ -1342,7 +1384,7 @@ function loop(now) {
   else if (G && G.over) { G.t += dt; }
   if (!G) updateMenuScene(dt);
   if (!paused) frameFx(dt);
-  R.render(SCN, CAM);
+  if (COMPOSER) COMPOSER.render(); else R.render(SCN, CAM);
   drawHUD();
   requestAnimationFrame(loop);
 }

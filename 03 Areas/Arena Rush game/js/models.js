@@ -229,7 +229,7 @@ function poseArms(m, wid) {
 }
 function setHeroGun(m, wid) {
   m.gun.clear(); m.gun2.clear();
-  const g = buildGun(wid); m.gun.add(g); m.gunMesh = g;
+  const g = buildGun(wid); goldenGun(g, wid); m.gun.add(g); m.gunMesh = g;
   if (wid === 'twins') { const g2 = buildGun(wid); m.gun2.add(g2); m.gun2Mesh = g2; } else m.gun2Mesh = null;
   poseArms(m, wid);
 }
@@ -237,6 +237,7 @@ function setHeroGun(m, wid) {
 /* ---------------- enemies ---------------- */
 const RAGS = [0x5a4632, 0x34485c, 0x6a3232, 0x45454a, 0x5c5530, 0x33584a, 0x4a3a5e];
 function enemyModel(type, elite) {
+  const rigged = typeof rigEnemy === 'function' && rigEnemy(type, elite); if (rigged) return rigged;
   const d = ENEMIES[type], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skinMat = new THREE.MeshToonMaterial({color: new THREE.Color(d.col), gradientMap: TOON_RAMP, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0});
   const eye = mat(0xeaff4a, {em: 3}), dark = mat(0x111116), bone = mat(0xe6dcc6), mouth = mat(0x2a0808);
@@ -551,6 +552,19 @@ function buildArena(themeId, seed, opts) {
   } else {
     for (let i = 0; i < 7; i++) place(.9, (x, z) => { const c = new THREE.Group(); c.position.set(x, 0, z); c.add(M(bx(1.6, 1.1, 1.2), mat(0x45525a), 0, .55, 0)); c.add(M(bx(1.2, .6, .05), mat(0x3dfcff, {em: 1.6}), 0, 1.0, .62, false)); c.children[1].rotation.x = -.5; inkify(c, .02); g.add(c); addObs({x, z, hw: .8, hd: .6}); });
     for (let i = 0; i < 4; i++) place(1, (x, z) => { const tk = new THREE.Group(); tk.position.set(x, 0, z); tk.add(M(cy(.75, .75, .3, 16), mat(0x45525a), 0, .15, 0)); tk.add(M(cy(.7, .7, 2.8, 16), mat(0x9ad9ff, {op: .35}), 0, 1.7, 0)); const spec = M(cap(.3, .6, 10), mat(0x7dff5a, {em: 1.2}), 0, 1.6, 0); tk.add(spec); tk.add(M(cy(.75, .75, .3, 16), mat(0x45525a), 0, 3.2, 0)); g.add(tk); animated.push(() => spec.rotation.y += .01); addObs({x, z, r: .78}); });
+  }
+  /* ---- real sci-fi kit props ---- */
+  if (typeof kitProp === 'function' && ASSETS.ready) {
+    const KIT = {docks: [['cargo_A_stacked', 2.6, 3], ['spacetruck', 4, 1], ['cargo_B', 1.8, 2], ['lights', 1.6, 2]],
+      neon: [['containers_A', 3, 2], ['lights', 1.6, 3], ['spacetruck', 4, 1], ['cargo_A', 1.8, 2]],
+      hive: [['rocks_A', 3, 3], ['rocks_B', 2.6, 2], ['lander_A', 4, 1], ['rock_A', 1.6, 3]],
+      lab: [['basemodule_A', 4.5, 1], ['drill_structure', 3, 1], ['solarpanel', 2.6, 2], ['cargodepot_A', 3.4, 1], ['lights', 1.6, 2]]}[themeId] || [];
+    for (const [name, size, n] of KIT) for (let i = 0; i < n; i++) place(size * .62, (x, z) => {
+      const p = kitProp(name, size); if (!p) return;
+      const rot = (rand() * 4 | 0) * Math.PI / 2; p.obj.position.set(x, 0, z); p.obj.rotation.y = rot; g.add(p.obj);
+      const swap = Math.abs(Math.sin(rot)) > .5, hw = (swap ? p.hd : p.hw) * .9, hd = (swap ? p.hw : p.hd) * .9;
+      if (name !== 'lights' && name !== 'solarpanel') addObs({x, z, hw, hd}); else addObs({x, z, r: .4});
+    });
   }
   for (let i = 0; i < 5; i++) place(.6, (x, z) => {
     const b = new THREE.Group(); b.position.set(x, 0, z);

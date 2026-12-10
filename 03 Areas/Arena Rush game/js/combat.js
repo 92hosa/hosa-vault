@@ -6,7 +6,7 @@
    ========================================================= */
 
 /* ---------- loadout on a fighter ---------- */
-function weaponDmgFor(st, wid) { const w = WEAPONS[wid], wl = S.weapons[wid] || 1; return w.dmg * (1 + .12 * (wl - 1)) * st.dmg; }
+function weaponDmgFor(st, wid) { const w = WEAPONS[wid], wl = S.weapons[wid] || 1; return w.dmg * (1 + .12 * (wl - 1)) * st.dmg * (1 + .05 * masteryRank(wid)); }
 function setupLoadout(f) {
   const h = f.h;
   f.weps = [h.weapon]; if (h.secondary && h.secondary !== h.weapon && WEAPONS[h.secondary]) f.weps.push(h.secondary);
@@ -29,7 +29,7 @@ const cdMul = f => 1 - Math.min(.5, f.st.cdr || 0);
 function nadeMaxCd(f) { return GRENADES[f.nadeId].cd * cdMul(f); }
 function throwNade(f, target) {
   if (f.nadeCharges <= 0) return;
-  f.throwT = .45;
+  f.throwT = .45; if (!f.ai) questAdd('nades');
   f.nadeCharges--; if (f.nadeCd <= 0) f.nadeCd = nadeMaxCd(f);
   const gd = GRENADES[f.nadeId];
   let tx, tz; if (target) { tx = target.x; tz = target.z; } else { tx = f.x + Math.cos(f.ang) * 8; tz = f.z + Math.sin(f.ang) * 8; }
@@ -84,7 +84,7 @@ function updateCombatExtras(dt) {
 function useAbility(f, slot) {
   const a = f.abil[slot]; if (!a || a.cd > 0 || f.down) return false;
   const id = a.id, st = f.st;
-  a.cd = a.max * cdMul(f); f.castT = .5;
+  a.cd = a.max * cdMul(f); f.castT = .5; if (!f.ai) questAdd('abilities');
   if (st.freeCast && Math.random() < st.freeCast) { a.cd = .5; if (!f.ai) popText(f.x, f.z, 'LUCKY!', '#3dfcff', 16, 3); }
   const pw = st.dmg;
   switch (id) {

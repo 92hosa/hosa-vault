@@ -1,0 +1,5 @@
+Arena Rush uses free CC0 (public domain) 3D models:
+- KayKit Adventurers Character Pack 1.0 by Kay Lousberg (kaylousberg.com): hero bodies and heads
+- KayKit Skeletons Character Pack 1.0 by Kay Lousberg: enemy horde and their weapons
+- KayKit Space Base Bits 1.0 by Kay Lousberg: map props
+Loaded with three.js r160 GLTFLoader (MIT licence).

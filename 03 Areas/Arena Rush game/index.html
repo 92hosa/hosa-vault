@@ -212,6 +212,12 @@ img.ic{border-radius:0}
 .tlink{width:4px;height:12px;margin:0 auto;background:var(--bc);opacity:.6;border-radius:2px}
 .pips{display:flex;gap:3px;margin-top:3px}.pips i{width:14px;height:5px;border-radius:3px;background:#2b3557}.pips i.on{background:var(--bc)}
 @media (max-width:520px){.tnodes.two{flex-direction:column;align-items:stretch}.tlabel{width:48px}}
+.qi{width:40px;height:40px;flex:none;margin-right:10px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.ach .qi+div{flex:1}
+.mstar{color:#ffd23f;letter-spacing:1px}
+.btn[disabled]{opacity:.45}
+.ach .col{display:flex;flex-direction:column;gap:6px}
+.ach.petOn{outline:2px solid #3dfcff}
 </style>
 </head>
 <body>
@@ -227,8 +233,12 @@ img.ic{border-radius:0}
 import * as T from 'three';
 import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from './lib/jsm/utils/SkeletonUtils.js';
-window.THREE = Object.assign({}, T, {GLTFLoader, SkeletonUtils});
-const files = ['data', 'data2', 'meta', 'models', 'armor', 'assets', 'icons', 'engine', 'combat', 'ui'];
+import {EffectComposer} from './lib/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from './lib/jsm/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from './lib/jsm/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from './lib/jsm/postprocessing/OutputPass.js';
+window.THREE = Object.assign({}, T, {GLTFLoader, SkeletonUtils, EffectComposer, RenderPass, UnrealBloomPass, OutputPass});
+const files = ['data', 'data2', 'meta', 'systems', 'pets', 'models', 'armor', 'assets', 'icons', 'engine', 'combat', 'ui'];
 for (const f of files) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
 await loadAssets(k => { document.getElementById('loadbar').style.width = Math.round(k * 100) + '%'; });
 document.getElementById('loading').remove();

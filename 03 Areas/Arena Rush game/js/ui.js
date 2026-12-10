@@ -54,7 +54,7 @@ const UI = {
   s_home() {
     const ach = achClaimable(), boxes = S.boxes.supply + S.boxes.elite + S.boxes.mythic, dailyNew = S.dailyDone !== today();
     const nextM = (() => { for (let c = 0; c < CHAPTERS.length; c++) for (let m = 0; m < 6; m++) if (!S.campaign[mKey(c, m)]) return {c, m}; return null; })();
-    const TI = {'go:campaign': 'play', 'go:endless': 'skull', bossrush: 'skull', daily: 'star', 'go:loadout': 'gun', 'go:store': 'coin', 'go:boxes': 'box', 'go:skills': 'tree', 'go:heroes': 'decoy', 'go:ach': 'trophy', 'go:settings': 'gear'};
+    const TI = {'go:campaign': 'play', 'go:endless': 'skull', bossrush: 'skull', daily: 'star', 'go:loadout': 'gun', 'go:store': 'coin', 'go:boxes': 'box', 'go:skills': 'tree', 'go:heroes': 'decoy', 'go:ach': 'trophy', 'go:quests': 'star', 'go:pets': 'drone', 'go:settings': 'gear'};
     const b = (a, label, sub, badge, cls = '', lock) => `<button class="tile ${cls} ${lock ? 'locked' : ''}" data-a="${a}">${badge ? `<span class="badge">${badge}</span>` : ''}<img class="ti" src="${iconURL(lock ? 'lock' : TI[a] || 'star', 48)}" alt=""><div><b>${label}</b><small>${sub}</small></div></button>`;
 
     return this.topbar() + `<div class="home">
@@ -76,6 +76,8 @@ const UI = {
         ${b('go:skills', 'Skill Tree', treeFree() ? treeFree() + ' points to spend' : 'Plan your build', treeFree() || '')}
         ${b('go:heroes', 'Heroes', 'Look & names')}
 
+        ${b('go:pets', 'Pets', petsSave().active ? PETS[petsSave().active].name + ' Lv ' + petLevel(petsSave().active) : S.level < 3 ? 'Unlocks at level 3' : 'Get your first pet', !petsSave().active && S.level >= 3 ? 'NEW' : '')}
+        ${b('go:quests', 'Daily Quests', questsToday().list.filter(q => q.claimed).length + '/3 done today', questClaimable() || '')}
         ${b('go:ach', 'Trophies', 'Achievements', ach || '')}
         ${b('go:settings', 'Settings', 'Sound & controls')}
       </div></div>`;
@@ -135,7 +137,7 @@ const UI = {
       if (p === 'weapon' || p === 'secondary') {
         title = p === 'weapon' ? 'Primary gun' : 'Secondary gun (swap in battle)';
         if (p === 'secondary') rows += `<div class="prow"><div><b>No secondary</b></div><button class="btn sm" data-a="equipW" data-v="">Remove</button></div>`;
-        rows += Object.keys(S.weapons).map(k => row((p === 'weapon' ? h.weapon : h.secondary) === k, 'gun', hexStr(WEAPONS[k].col), WEAPONS[k].name, 'Lv ' + S.weapons[k], WEAPONS[k].desc, 'equipW', k)).join('');
+        rows += Object.keys(S.weapons).map(k => row((p === 'weapon' ? h.weapon : h.secondary) === k, 'gun', hexStr(WEAPONS[k].col), WEAPONS[k].name, 'Lv ' + S.weapons[k] + ' · <span class="mstar">' + masteryStars(k) + '</span>', WEAPONS[k].desc + ' · Mastery: ' + MASTERY_NAMES[masteryRank(k)] + (masteryNext(k) ? ' (' + masteryKills(k) + '/' + masteryNext(k) + ' kills)' : ' (max, golden gun)'), 'equipW', k)).join('');
         rows += '<p class="small">Buy more guns in the Store.</p>';
       } else if (p === 'grenade') {
         title = 'Grenade';
@@ -160,7 +162,7 @@ const UI = {
       <div class="playas">${S.hero === id ? '<b>You play as ' + esc(h.name) + '</b>. ' + esc(S.heroes[other].name) + ' is your AI partner and uses the gear you give them.' : esc(h.name) + ' is your <b>AI partner</b>. <button class="btn sm" data-a="playAs" data-v="' + id + '">Play as ' + esc(h.name) + ' instead</button>'}<br><small>Ultimate: <b>${HERO_KITS[id].ult}</b>. ${HERO_KITS[id].ultDesc}</small></div>
       ${this.statLine(id)}
       <h3 class="sub">Weapons</h3><div class="slots">
-        ${slot('weapon', 'PRIMARY', 'gun', `<span style="color:${hexStr(w.col)}">${w.name}</span> Lv ${wl}`, w.desc, null, hexStr(w.col))}
+        ${slot('weapon', 'PRIMARY', 'gun', `<span style="color:${hexStr(w.col)}">${w.name}</span> Lv ${wl} <span class="mstar">${masteryStars(h.weapon)}</span>`, MASTERY_NAMES[masteryRank(h.weapon)] + " mastery: +" + masteryRank(h.weapon) * 5 + "% damage", null, hexStr(w.col))}
         ${slot('secondary', 'SECONDARY', w2 ? 'gun' : 'lock', w2 ? `<span style="color:${hexStr(w2.col)}">${w2.name}</span> Lv ${S.weapons[h.secondary]}` : 'Empty', w2 ? 'Tap the swap button in battle' : 'Tap to pick a second gun', null, w2 ? hexStr(w2.col) : '#9aa3b8')}
       </div>
       <h3 class="sub">Grenade &amp; abilities</h3><div class="slots three">
@@ -263,6 +265,23 @@ const UI = {
         ${arg && arg.intro ? '<button class="btn main wide" data-a="doneIntro">Let\'s go!</button>' : ''}
       </div></div>`;
   },
+  s_pets() {
+    const Pv = petsSave(), PI = {sparky: 'drone', medi: 'heal', goldie: 'coin', frosty: 'cryo', blaze: 'frag'};
+    const cards = Object.keys(PETS).map(id => { const p = PETS[id], L = petLevel(id), blk = petBlock(id), on = Pv.active === id;
+      const btn = !L ? `<button class="btn ${blk ? '' : 'main'}" data-a="petUnlock" data-v="${id}" ${blk ? 'disabled' : ''}>${blk || (p.cost ? 'Unlock ' + p.cost + ' ' + IC.shard : 'Unlock free')}</button>`
+        : `<button class="btn ${on ? 'main' : ''}" data-a="petEquip" data-v="${id}">${on ? 'With you' : 'Take along'}</button>` + (L < PET_MAX ? `<button class="btn" data-a="petUp" data-v="${id}" ${S.shards < petUpCost(id) ? 'disabled' : ''}>Upgrade ${petUpCost(id)} ${IC.shard}</button>` : '<button class="btn" disabled>Max level</button>');
+      return `<div class="ach ${on ? 'petOn' : ''}"><img class="qi" src="${iconURL(PI[id], 40, hexStr(p.col))}" alt=""><div><b>${p.name} <small>${p.role}${L ? ' · Lv ' + L + '/' + PET_MAX : ''}</small></b><small>${p.desc(Math.max(1, L))}</small></div><div class="col">${btn}</div></div>`; }).join('');
+    return this.topbar('home') + `<div class="panel scroll"><h2>Pets</h2><p class="bdesc">A pet floats beside you in battle and helps out. Take one along at a time and upgrade it with shards.</p>${cards}</div>`;
+  },
+  s_quests() {
+    const Q = questsToday();
+    const rows = Q.list.map((q, i) => { const t = QUEST_TYPES[q.type], p = Math.min(q.have, q.need), ready = questReady(q);
+      const rw = (q.reward.coins ? `+${fmt(q.reward.coins)} ${IC.coin} ` : '') + (q.reward.shards ? `+${q.reward.shards} ${IC.shard}` : '');
+      return `<div class="ach ${q.claimed ? 'done' : ''}"><img class="qi" src="${iconURL(t.icon, 40)}" alt=""><div><b>${t.name(q.need)}</b><div class="xpbar"><div style="width:${p / q.need * 100}%"></div></div><small>${fmt(p)} / ${fmt(q.need)} · ${rw}</small></div><button class="btn ${ready ? 'main' : ''}" data-a="claimQ" data-v="${i}" ${ready ? '' : 'disabled'}>${q.claimed ? 'Done' : ready ? 'Claim' : 'Go'}</button></div>`; }).join('');
+    const all = Q.list.every(q => q.claimed);
+    return this.topbar('home') + `<div class="panel scroll"><h2>Daily Quests</h2><p class="bdesc">New quests every day. Finish all three for a bonus Elite Box.</p>${rows}
+      <div class="ach ${Q.bonus ? 'done' : ''}"><img class="qi" src="${iconURL('box', 40)}" alt=""><div><b>Bonus: finish all 3</b><small>Elite Box</small></div><button class="btn ${all && !Q.bonus ? 'main' : ''}" data-a="claimQB" ${all && !Q.bonus ? '' : 'disabled'}>${Q.bonus ? 'Done' : 'Claim'}</button></div></div>`;
+  },
   s_ach() {
     const rows = ACHIEVEMENTS.map(a => { const p = achProgress(a), done = S.ach[a.id], ready = !done && p >= a.goal; return `<div class="ach ${done ? 'done' : ''}"><div><b>${a.name}</b><small>${a.desc}</small><div class="xpbar"><div style="width:${p / a.goal * 100}%"></div></div><small>${fmt(p)} / ${fmt(a.goal)}</small></div><button class="btn ${ready ? 'main' : ''}" data-a="claimAch" data-v="${a.id}" ${ready ? '' : 'disabled'}>${done ? 'Claimed' : IC.shard + ' ' + a.shards}</button></div>`; }).join('');
     return this.topbar('home') + `<div class="panel scroll"><h2>Trophies</h2>
@@ -361,6 +380,11 @@ const UI = {
     openAll(v) { this.boxQueue = Array(S.boxes[v]).fill(v); this.runBoxes(); },
     look(v) { const [k, val] = v.split('|'); S.heroes[this.heroTab][k] = val; save(); buildMenuScene(); this.refresh(); },
     doneIntro() { S.named = true; save(); this.show('home'); },
+    petUnlock(v) { if (!unlockPet(v)) return; SND.levelUp(); this.toast(PETS[v].name + ' joined you!', hexStr(PETS[v].col)); buildMenuScene(); this.refresh(); },
+    petEquip(v) { petsSave().active = v; save(); buildMenuScene(); this.refresh(); },
+    petUp(v) { if (!upgradePet(v)) return; SND.levelUp(); this.toast(PETS[v].name + ' is now level ' + petLevel(v), hexStr(PETS[v].col)); this.refresh(); },
+    claimQ(v) { const r = claimQuest(+v); if (!r) return; SND.levelUp(); this.toast('Quest done: ' + (r.coins ? '+' + fmt(r.coins) + ' coins ' : '') + (r.shards ? '+' + r.shards + ' shards' : ''), '#ffd23f'); this.refresh(); },
+    claimQB() { if (!claimQuestBonus()) return; SND.levelUp(); this.toast('Bonus: Elite Box added!', '#c77dff'); this.refresh(); },
     claimAch(v) { const a = ACHIEVEMENTS.find(x => x.id === v); if (!a || S.ach[v] || achProgress(a) < a.goal) return; S.ach[v] = 1; S.shards += a.shards; save(); SND.levelUp(); this.toast(a.name + ': +' + a.shards + ' shards', '#c77dff'); this.refresh(); },
     set(v) { S.settings[v] = !S.settings[v]; save(); if (v === 'music') { if (S.settings.music) musicStart(); else musicStop(); } this.refresh(); },
     setP(v) { this.actions.set.call(this, v); this.show('pause'); },

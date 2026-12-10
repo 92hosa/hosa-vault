@@ -6,6 +6,8 @@
    ========================================================= */
 const ASSET_FILES = {
   barbarian: 'assets/chars/Barbarian.glb', rogue: 'assets/chars/Rogue.glb', knight: 'assets/chars/Knight.glb',
+  ...Object.fromEntries(['cargo_A', 'cargo_B', 'cargo_A_stacked', 'containers_A', 'containers_B', 'rocks_A', 'rocks_B', 'rock_A', 'lander_A', 'spacetruck', 'solarpanel', 'lights', 'drill_structure', 'basemodule_A', 'basemodule_C', 'cargodepot_A', 'landingpad_small', 'structure_tall'].map(n => ['sp_' + n, 'assets/space/' + n + '.gltf'])),
+  wAxe: 'assets/chars/Skeleton_Axe.gltf', wBlade: 'assets/chars/Skeleton_Blade.gltf', wStaff: 'assets/chars/Skeleton_Staff.gltf', wShield: 'assets/chars/Skeleton_Shield_Small_A.gltf',
   skMinion: 'assets/chars/Skeleton_Minion.glb', skWarrior: 'assets/chars/Skeleton_Warrior.glb', skMage: 'assets/chars/Skeleton_Mage.glb', skRogue: 'assets/chars/Skeleton_Rogue.glb',
 };
 const ASSETS = {gltf: {}, ready: false, failed: false};
@@ -113,6 +115,7 @@ function rigHero(o) {
   const skinHex = new THREE.Color(o.skin).getHex(), hairHex = new THREE.Color(o.hairCol).getHex();
   const outHex = new THREE.Color(o.outfit).getHex(), out2Hex = new THREE.Color(o.outfit2).getHex();
   const metal = o.armorCol !== undefined ? o.armorCol : 0x8a93a6;
+  const metalD = new THREE.Color(metal).lerp(new THREE.Color(0x10131c), .35).getHex();
   rig.root.updateMatrixWorld(true);
   // swap in the head from the head model, bound to this skeleton
   let anyBody = null;
@@ -134,7 +137,7 @@ function rigHero(o) {
     if (!m.isSkinnedMesh || m === head || !m.visible || /_Head$/.test(m.name)) return;
     recolorMesh(m, (r, g, b) => {
       if (isSkin(r, g, b)) return {hex: skinHex, ref: .82};
-      if (heavy && isGrey(r, g, b) && lum(r, g, b) > .25) return {hex: metal, ref: .5};
+      if (heavy && isGrey(r, g, b) && lum(r, g, b) > .25) return {hex: metalD, ref: .62};
       if (cloth(r, g, b)) return {hex: outHex, ref: .4};
       if (isBrown(r, g, b)) return {hex: new THREE.Color(out2Hex).lerp(new THREE.Color(0x3a2a20), .35).getHex(), ref: .5};
       if (!heavy && isGrey(r, g, b) && o.armorCol !== undefined) return {hex: metal, ref: .6};
@@ -147,7 +150,7 @@ function rigHero(o) {
   if (!f) buildBeard(hairG, o.beard === 'full' || o.beard === 'goatee' ? 'none' : 'none', o.hairCol);
   pinTo(hb, hairG, new THREE.Vector3(0, f ? 1.78 : 1.76, f ? -.02 : 0), null, new THREE.Vector3(1.75, 1.6, 1.75));
   // armour hookups: proxies that line up with the old hand-made hero
-  const headP = new THREE.Group(); pinTo(hb, headP, new THREE.Vector3(0, 1.66, .02), null, new THREE.Vector3(1.95, 1.9, 1.9));
+  const headP = new THREE.Group(); pinTo(hb, headP, new THREE.Vector3(0, 1.62, .02), null, new THREE.Vector3(1.75, 1.45, 1.75));
   const bodyP = new THREE.Group(); pinTo(B.chest, bodyP, new THREE.Vector3(0, 1.08 - 1.52 * .9, .02), null, new THREE.Vector3(1.05, .9, 1.6));
   const elbow = (bone, s) => { const g = new THREE.Group(); pinTo(bone, g, bone.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(s * -.05, 0, 0)), new THREE.Euler(0, 0, s * Math.PI / 2), new THREE.Vector3(1.4, 1.1, 1.4)); return g; };
   const knee = (bone) => { const g = new THREE.Group(); pinTo(bone, g, bone.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .2, 0)), null, new THREE.Vector3(1.5, .7, 1.5)); return g; };
@@ -165,7 +168,12 @@ function rigHero(o) {
   rig.root.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
   const parts = {root, body, head: headP, armL, armR, legL, legR, gun, gun2, rig, mount, mount2};
   if (o.armor && typeof dressArmor === 'function') dressArmor(Object.assign({}, parts, {body: bodyP}), o.armor, f);
-  rig.play('Idle'); rig.mixer.update(.01);
+  // turn each gun so it points where the hero aims (measured from the aiming pose)
+  rig.play("2H_Ranged_Aiming"); rig.mixer.update(.4); root.updateMatrixWorld(true);
+  const qr = root.getWorldQuaternion(new THREE.Quaternion());
+  for (const mt of [mount, mount2]) { const rel = qr.clone().invert().multiply(mt.getWorldQuaternion(new THREE.Quaternion())); mt.quaternion.multiply(rel.invert()); }
+  rig.mixer.stopAllAction(); rig.cur = null; rig.curName = "";
+  rigPlay(rig, "full", "Idle"); rig.mixer.update(.01);
   return parts;
 }
 /* Picks animations: legs follow movement, arms aim the gun. */
@@ -201,4 +209,63 @@ function animRig(f, m, dt, moving, mx, mz) {
     } else rigPlay(r, 'lower', 'Idle');
   }
   r.mixer.update(dt);
+}
+
+/* =========================================================
+   ENEMY RIGS: animated skeleton horde, tinted alien colours.
+   ========================================================= */
+const ENEMY_RIGS = {shield: {key: 'skWarrior', s: .95}, necro: {key: 'skMage', s: .9}, sniper: {key: 'skRogue', s: .76},walker: {key: 'skMinion', s: .78}, runner: {key: 'skRogue', s: .74}, spitter: {key: 'skMage', s: .8}, brute: {key: 'skWarrior', s: 1.25}, abom: {key: 'skWarrior', s: 2.3}};
+function rigEnemy(type, elite) {
+  const d = ENEMIES[type], cfg = ENEMY_RIGS[type]; if (!cfg || !ASSETS.ready) return null;
+  const rig = makeRig(cfg.key, {hide: RIG_HIDE}); if (!rig) return null;
+  const tint = new THREE.Color(d.col).lerp(new THREE.Color(0xffffff), .18);
+  const skin = new THREE.MeshToonMaterial({gradientMap: TOON_RAMP, color: tint, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0});
+  const eyeCol = type === 'spitter' ? 0x7dff5a : type === 'brute' || type === 'abom' ? 0xff3d3d : 0xeaff4a;
+  rig.root.traverse(m => {
+    if (!m.isMesh) return;
+    if (/eyes/i.test(m.name)) { m.material = new THREE.MeshBasicMaterial({color: eyeCol}); return; }
+    if (!skin.map && m.material.map) skin.map = m.material.map;
+    m.material = skin;
+  });
+  const W = {shield: ['wBlade', 'wShield'], necro: ['wStaff'], sniper: ['wStaff'], walker: ['wBlade'], runner: ['wBlade', 'wBlade'], spitter: ['wStaff'], brute: ['wAxe', 'wShield'], abom: ['wAxe', 'wShield']}[type] || [];
+  W.forEach((k, i) => { const g = ASSETS.gltf[k]; if (!g) return; const w = g.scene.clone(true); w.traverse(m => { if (m.isMesh) { m.castShadow = true; m.material = skin; } }); (i ? rig.bones.handslotl : rig.bones.handslotr).add(w); });
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(rig.root); rig.root.scale.setScalar(cfg.s);
+  const P = {root, body, legs: [], arms: [], skin, rig};
+  if (elite) { const r = new THREE.Mesh(new THREE.TorusGeometry(.75 * cfg.s * 1.3, .05, 8, 32), glow(0xffb020)); r.rotation.x = Math.PI / 2; r.position.y = .08; root.add(r); P.ring = r;
+    const crown = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; const c = new THREE.Mesh(new THREE.ConeGeometry(.07, .25, 5), mat(0xffd23f, {em: .8})); c.position.set(Math.cos(a) * .3, .2, Math.sin(a) * .3); crown.add(c); }
+    pinTo(rig.bones.head, crown, new THREE.Vector3(0, 2.2 * cfg.s, 0)); }
+  rigPlay(rig, 'full', 'Spawn_Ground_Skeletons', {once: true}); rig.mixer.update(.01);
+  return P;
+}
+function animEnemyRig(e, P, dt, mv) {
+  const r = P.rig, t = e.type;
+  if (e.stunT > 0 || e.frozen > 0) { r.mixer.update(dt * (e.frozen > 0 ? 0 : .2)); return; }
+  if (e.aimT > 0) { rigPlay(r, 'full', ['1H_Ranged_Aiming', 'Spellcast_Raise']); r.mixer.update(dt); return; }
+  if (e.castT > 0) { e.castT -= dt; rigPlay(r, 'full', ['Spellcast_Summon', 'Spellcast_Raise'], {speed: 1.3}); r.mixer.update(dt); return; }
+  if (e.wind > 0) rigPlay(r, 'full', t === 'spitter' ? 'Spellcast_Shoot' : t === 'brute' || t === 'abom' ? '2H_Melee_Attack_Chop' : '1H_Melee_Attack_Chop', {speed: 1.6});
+  else if (mv > .3) rigPlay(r, 'full', t === 'runner' ? 'Running_C' : t === 'walker' ? ['Walking_D_Skeletons', 'Walking_A'] : t === 'brute' || t === 'abom' ? 'Walking_C' : 'Walking_B', {speed: Math.max(.7, mv / (t === 'runner' ? 5 : 2.4))});
+  else rigPlay(r, 'full', ['Idle_Combat', 'Idle']);
+  r.mixer.update(dt);
+}
+function rigCorpse(e) {
+  const P = e.P; if (!P.rig) return false;
+  rigPlay(P.rig, 'full', ['Death_C_Skeletons', 'Death_A'], {once: true, fade: .05});
+  (G.corpses || (G.corpses = [])).push({P, t: 1.3});
+  return true;
+}
+function updateCorpses(dt) {
+  if (!G.corpses) return;
+  for (const c of G.corpses) { c.t -= dt; c.P.rig.mixer.update(dt); if (c.t < .4) c.P.root.position.y -= dt * 2.5; if (c.t <= 0) ACTORS.remove(c.P.root); }
+  G.corpses = G.corpses.filter(c => c.t > 0);
+}
+
+/* Map props from the sci-fi kit. Returns a copy sized to `size` across. */
+function kitProp(name, size) {
+  const g = ASSETS.gltf['sp_' + name]; if (!g) return null;
+  const obj = g.scene.clone(true);
+  const box = new THREE.Box3().setFromObject(obj), sz = box.getSize(new THREE.Vector3());
+  const k = size / Math.max(sz.x, sz.z); obj.scale.setScalar(k);
+  obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  const w = new THREE.Group(); w.add(obj); obj.position.y = -box.min.y * k;
+  return {obj: w, hw: sz.x * k / 2, hd: sz.z * k / 2, h: sz.y * k};
 }

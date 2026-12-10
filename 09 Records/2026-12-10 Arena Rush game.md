@@ -33,3 +33,39 @@ Hosa said the models were hideous and asked for better visuals everywhere, map f
 - 6 grenade types and 10 abilities, unlocked by level. Combat Roll is now an ability that unlocks at level 10.
 - Skill tree: 3 branches (Gunner, Survivor, Tactician), 24 skills. 1 point per level (59 max) but the tree costs 81, so you must pick a build. Reset is free the first time, then costs coins.
 - Icons on every in-game button and menu tile instead of words.
+
+## Update: v4 (same day, while Hosa watched a movie)
+Hosa said "still hideous" and gave permission to download any free models. Changes:
+- Skill tree v2: 10 tiers per branch, unlocked by level and points spent, pick-one choice rows, skills with up to 3 ranks, capstone choices. Full paths cost 70 points against 59.
+- Every armour is now visible on the hero (helmets, wings, capes, crystal shards, auras). 5 new alien/crystal armours: Crystal Warden, Void Carapace, Xeno Bio-Plate, Prism Knight, Starforged Exo.
+- Real animated 3D models (free CC0 packs by Kay Lousberg / KayKit): heroes recoloured to Hosa and Nova's skin, hair and outfit, run-and-gun animations, throw and cast moves, dodge roll, death. Heavy armours swap to a plated body.
+- Enemies are an animated skeleton-alien horde with weapons, rising-from-the-ground spawns and death animations.
+- Maps have real sci-fi props: cargo stacks, space trucks, crashed landers, base modules, drills, solar panels.
+- Kenney's gun pack could not be downloaded (the browser blocks the transfer), so guns are still the hand-made ones.
+- Tested: all 24 campaign missions, Endless Hell, Boss Rush and Daily ran with no errors.
+
+## Update: v5 (same day)
+- Glow effects (bloom): muzzle flashes, energy, neon and crystals now glow. On for Medium and High graphics, off on Low.
+- Battle camera sits a little lower so the 3D models read better.
+- Weapon Mastery: every gun ranks up from kills (Rookie → Bronze → Silver → Gold → Diamond → Master). Each rank gives +5% damage and shards; Master turns the gun gold. Stars show in the loadout.
+- Daily Quests: 3 new quests each day (kills, elites, grenades, abilities, battles, missions, Endless waves, coins, bosses) with coin/shard rewards, plus a bonus Elite Box for finishing all 3. New home tile.
+- Tested: all 24 missions, Endless Hell, Boss Rush and Daily ran with no errors.
+
+## Update: v6 (same day)
+- Pets: a companion floats beside you in battle. Take one at a time, unlock with shards, upgrade to level 5.
+  - Sparky (Zap Drone, level 3, free): zaps the nearest enemy.
+  - Medi (Heal Sprite, level 6): heals you and your partner every second.
+  - Goldie (Coin Moth, level 9): more coins per battle and bigger pickup range.
+  - Frosty (Frost Wisp, level 14): slows and chills nearby enemies every 3 seconds.
+  - Blaze (Ember Imp, level 20): throws exploding fireballs.
+- New Pets tile and screen; your pet also shows in the menu.
+- Glow toned down so only the brightest parts glow.
+- Tested: all 24 missions, Endless Hell, Boss Rush and Daily ran with every pet, no errors.
+
+## Update: v7 (same day)
+- 3 new enemies, each needing a different tactic:
+  - Shieldbearer: blocks 75% of damage from the front (shows BLOCK). Flank it or use grenades/explosions.
+  - Necromancer: stays back and raises 2 skeletons every 7 seconds. Kill it first.
+  - Bone Sniper: keeps its distance, shows a red aim line for 1 second, then fires a fast heavy shot. Step out of the line.
+- They appear in chapters 3 and 4 and from Endless wave 12 onward.
+- Tested: all 24 missions, Endless Hell (late waves), Boss Rush and Daily ran with no errors.
