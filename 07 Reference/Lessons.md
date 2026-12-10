@@ -11,3 +11,4 @@ updated: 2026-12-10
 - Hosa wants minimal work on his end: Claude preps everything; Hosa only signs up, approves and posts.
 - Hosa also has ChatGPT for questions; Claude is for doing and making things.
 - Use the Hosa Heard It style (black, white, green dot) for all scout page images.
+- Games Claude makes for Hosa must look polished like a real mobile game, not simple flat shapes. Ask what he wants it to look and feel like before building.
