@@ -43,6 +43,9 @@ A TikTok page where I post small artists before they blow up, one a day. **2-wee
 | Days 8–13 | One post a day; find 5 new artists while scrolling | Use the list |
 | Day 14 | Review with Claude: keep, change or drop the format | 5-minute voice note to Claude |
 
+## Daily draft (automatic)
+Every morning at about 8:30, a Claude scheduled task re-checks the next artist and drafts that day's post into `02 Projects/Scout drafts/` (named by date). It only drafts and never posts. It uses a few vidIQ credits a day and skips the re-check when credits run low. It runs only while the Claude app is open and the laptop is awake. If it misses a morning, it runs the next time the app opens. Change it or switch it off under **Scheduled** in the Claude app sidebar.
+
 ## Next steps
 - [ ] Pick a name
 - [ ] Create the TikTok account (I do this, not Claude)

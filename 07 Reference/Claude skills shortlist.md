@@ -11,6 +11,12 @@ updated: 2026-12-10
 - **Humanizer**: makes writing sound like me, not AI
 - **Skill Creator** (built in): turns anything we repeat into a skill
 
+## Offered for one-click install (10 Dec 2026, in Claude Code)
+Productivity · Superpowers (brainstorming and planning) · Tutor (for FL Studio, sewing, driving theory) · caveman (short answers) · storm (deep research) · Persona · Design · Obsidian Notes (vault link checker) · VideoDB (video clipping; uses its own credits).
+Already on: Obsidian, Social Media Skills, Marketing, Humanizer, and my own scout-post, weekly-review, lock-in-scorer.
+Ad plugins also offered at Hosa's request: Hyper Marketing · Adspirer · Windsor.ai · Supermetrics. Each needs its own ad account and does nothing until one is connected. Ad spend is always Hosa's call.
+Skipped on purpose: accounting plugins (for companies, not personal money).
+
 ## Worth adding when there's a real need (don't install all at once)
 | Skill or plugin | Add it when |
 |---|---|
