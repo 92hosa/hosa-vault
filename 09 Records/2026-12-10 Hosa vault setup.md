@@ -14,7 +14,18 @@ Installed Obsidian 1.15.1 and created the Hosa vault. Claude watched 8 TikToks a
 - Skipped Roblox, Figma, Codex and TradingView.
 - Added Obsidian Git: the vault backs up to the private GitHub repo 92hosa/hosa-vault every 30 minutes.
 
+## Later the same day
+- Onboarding interview done: [[Profile]], [[Money]], [[People]].
+- Read all 462 TikTok collection names plus about 35 sampled videos and comments: [[What Hosa is into]].
+- Picked Project #1: [[Scout page]] (Lock-in score 30). Artist list, first 7 post drafts and a 2-week plan are written.
+- Briefs for the clothing label, own music and the Claude website service; parked dropshipping, Shopify, Roblox and AI agents (see Briefs).
+- [[Savings plan]] drafted. Added Social Media Skills, Marketing and Humanizer to Claude.
+- Wrote [[HANDOVER]] for moving to Claude Code.
+
 ## Follow-ups
-- [ ] About Me onboarding interview
+- [x] About Me onboarding interview
+- [ ] Pick scout page name and create the account
+- [ ] Apply for learner permit
+- [ ] Claim Rent Tax Credit
 - [ ] Consider Claude skills: Grill Me / Superpowers, Humanizer, Teach, Caveman
 - [x] Obsidian Git backup to GitHub

@@ -1,9 +1,9 @@
 ---
 type: project
-status: active
+status: done
 area: Learning
 due: 2026-12-17
-next_step: Do the About Me onboarding interview with Claude
+next_step: Done. Move on to the Scout page
 created: 2026-12-10
 ---
 # Set up Hosa vault
@@ -14,7 +14,7 @@ A second brain for everything that Claude can read and help keep up to date.
 ## Next steps
 - [x] Install Obsidian
 - [x] Build folder structure, dashboard and templates
-- [ ] Do the About Me onboarding interview with Claude
+- [x] Do the About Me onboarding interview with Claude
 - [ ] Try the Lock-in board with 3 real ideas
 - [ ] Do a first weekly review
 

@@ -3,8 +3,9 @@
 This is Dylan's "Hosa" vault: a second brain for everything (work, money, health, learning, personal).
 
 ## Before doing anything
-1. Read `About Me/Profile.md` for context on Dylan.
-2. Check `00 Home.md` for the current state of things.
+1. If this is a new session, read `HANDOVER.md` first.
+2. Read `About Me/Profile.md` and `About Me/What Hosa is into.md` for context on Dylan ("Hosa").
+3. Check `00 Home.md` and the latest note in `09 Records/` for the current state of things.
 
 ## Where things go
 - `01 Inbox/`: quick capture, unsorted
@@ -17,6 +18,7 @@ This is Dylan's "Hosa" vault: a second brain for everything (work, money, health
 - `08 Reviews/`: weekly reviews
 - `09 Records/`: a short summary of each meaningful Claude chat (use `Templates/Record.md`)
 - `Daily/`: daily notes named YYYY-MM-DD
+- `Briefs/`: project briefs (scheduled or parked ideas, with reasons)
 
 ## Lock-in score
 Impact × Urgency × Energy fit ÷ Effort. 15+ do it now, 6+ schedule it, under 6 park it. When Dylan has a new idea, help him score it honestly and file it in `06 Ideas/`.
@@ -26,3 +28,5 @@ Impact × Urgency × Energy fit ÷ Effort. 15+ do it now, 6+ schedule it, under 
 - After a meaningful chat, offer to save a record to `09 Records/`.
 - Use the Obsidian skills (official Obsidian plugin for Claude) for Obsidian Markdown, Bases and Canvas syntax.
 - Never delete notes without asking.
+- One main project at a time (currently: `02 Projects/Scout page.md`). New ideas go to the Inbox or Ideas with a Lock-in score, not straight into action.
+- Never create accounts, type or store passwords, or pay for anything. Dylan does those himself.
