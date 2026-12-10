@@ -12,3 +12,4 @@ updated: 2026-12-10
 - Hosa also has ChatGPT for questions; Claude is for doing and making things.
 - Use the Hosa Heard It style (black, white, green dot) for all scout page images.
 - Games Claude makes for Hosa must look polished like a real mobile game, not simple flat shapes. Ask what he wants it to look and feel like before building.
+- In games, Hosa prefers icons over text labels on buttons, and likes build choices: loadout limits, skill trees with more skills than points, respecs, saved presets.

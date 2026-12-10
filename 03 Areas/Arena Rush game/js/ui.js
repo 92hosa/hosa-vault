@@ -4,7 +4,7 @@
    heroes (character creator), achievements, settings.
    ========================================================= */
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'k' : Math.round(n).toLocaleString();
-const IC = {coin: '<i class="ic coin"></i>', shard: '<i class="ic shard"></i>', rev: '<i class="ic rev"></i>', cp: '<i class="ic cp"></i>', star: '<i class="ic star"></i>', star0: '<i class="ic star off"></i>'};
+const IC = {coin: icon('coin'), shard: icon('shard'), rev: '<i class="ic rev"></i>', cp: '<i class="ic cp"></i>', star: '<i class="ic star"></i>', star0: '<i class="ic star off"></i>'};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const hexStr = n => '#' + n.toString(16).padStart(6, '0');
 
@@ -54,7 +54,9 @@ const UI = {
   s_home() {
     const ach = achClaimable(), boxes = S.boxes.supply + S.boxes.elite + S.boxes.mythic, dailyNew = S.dailyDone !== today();
     const nextM = (() => { for (let c = 0; c < CHAPTERS.length; c++) for (let m = 0; m < 6; m++) if (!S.campaign[mKey(c, m)]) return {c, m}; return null; })();
-    const b = (a, label, sub, badge, cls = '', lock) => `<button class="tile ${cls} ${lock ? 'locked' : ''}" data-a="${a}">${badge ? `<span class="badge">${badge}</span>` : ''}<b>${label}</b><small>${sub}</small></button>`;
+    const TI = {'go:campaign': 'play', 'go:endless': 'skull', bossrush: 'skull', daily: 'star', 'go:loadout': 'gun', 'go:store': 'coin', 'go:boxes': 'box', 'go:skills': 'tree', 'go:heroes': 'decoy', 'go:ach': 'trophy', 'go:settings': 'gear'};
+    const b = (a, label, sub, badge, cls = '', lock) => `<button class="tile ${cls} ${lock ? 'locked' : ''}" data-a="${a}">${badge ? `<span class="badge">${badge}</span>` : ''}<img class="ti" src="${iconURL(lock ? 'lock' : TI[a] || 'star', 48)}" alt=""><div><b>${label}</b><small>${sub}</small></div></button>`;
+
     return this.topbar() + `<div class="home">
       <div class="left">
         <h1 class="logo">ARENA<span>RUSH</span></h1>
@@ -71,7 +73,9 @@ const UI = {
         ${b('go:loadout', 'Loadout', 'Gear up')}
         ${b('go:store', 'Store', 'Guns & boxes', dailyDeal().item && !S.deal.bought ? 'DEAL' : '')}
         ${b('go:boxes', 'Boxes', 'Open rewards', boxes || '')}
+        ${b('go:skills', 'Skill Tree', treeFree() ? treeFree() + ' points to spend' : 'Plan your build', treeFree() || '')}
         ${b('go:heroes', 'Heroes', 'Look & names')}
+
         ${b('go:ach', 'Trophies', 'Achievements', ach || '')}
         ${b('go:settings', 'Settings', 'Sound & controls')}
       </div></div>`;
@@ -119,40 +123,87 @@ const UI = {
   },
   s_loadout() {
     const id = this.heroTab, h = S.heroes[id], other = id === 'him' ? 'her' : 'him', w = WEAPONS[h.weapon], wl = S.weapons[h.weapon] || 1;
-    const slot = (key, label, val, desc, r) => `<button class="slot" data-a="pick" data-v="${key}" style="${r ? '--rc:' + RARITY[r].col : ''}"><small>${label}</small><b>${val}</b><span>${desc}</span></button>`;
+    const w2 = h.secondary ? WEAPONS[h.secondary] : null, gd = GRENADES[h.grenade] || GRENADES.frag;
+    const slot = (key, label, ic, val, desc, r, col) => `<button class="slot ${this.picker === key ? 'sel' : ''}" data-a="pick" data-v="${key}" style="${r ? '--rc:' + RARITY[r].col : col ? '--rc:' + col : ''}"><img class="sic" src="${iconURL(ic, 48, col)}" alt=""><div><small>${label}</small><b>${val}</b><span>${desc}</span></div></button>`;
     const wCost = wUpCost(h.weapon), hCost = heroUpCost(id);
     const ar = h.armor ? ARMORS[h.armor] : null;
+    const abSlot = i => { const a = h.abilities[i] && ABILITIES[h.abilities[i]]; return slot('ab' + i, 'ABILITY ' + (i + 1), a ? a.icon : 'lock', a ? a.name : 'Empty', a ? a.desc + ' (' + a.cd + 's)' : 'Tap to pick', null, a ? ICON_COL[a.icon] : '#9aa3b8'); };
     let picker = '';
-    if (this.picker) {
-      const p = this.picker;
-      let rows = '';
-      if (p === 'weapon') rows = Object.keys(S.weapons).map(k => `<div class="prow ${h.weapon === k ? 'on' : ''}"><div><b style="color:${hexStr(WEAPONS[k].col)}">${WEAPONS[k].name}</b> <small>Lv ${S.weapons[k]}</small><br><small>${WEAPONS[k].desc}</small></div><button class="btn sm" data-a="equipW" data-v="${k}">${h.weapon === k ? 'Equipped' : 'Equip'}</button></div>`).join('');
-      else {
+    if (this.picker !== null && this.picker !== undefined) {
+      const p = this.picker; let rows = '', title = '';
+      const row = (on, ic, col, name, sub, desc, act, v, lock) => `<div class="prow ${on ? 'on' : ''} ${lock ? 'locked' : ''}"><img class="pic" src="${iconURL(ic, 48, col)}" alt=""><div><b style="color:${col}">${name}</b> <small>${sub}</small><br><small>${desc}</small></div><button class="btn sm ${on ? '' : 'main'}" data-a="${act}" data-v="${v}" ${lock ? 'disabled' : ''}>${lock ? lock : on ? 'Equipped' : 'Equip'}</button></div>`;
+      if (p === 'weapon' || p === 'secondary') {
+        title = p === 'weapon' ? 'Primary gun' : 'Secondary gun (swap in battle)';
+        if (p === 'secondary') rows += `<div class="prow"><div><b>No secondary</b></div><button class="btn sm" data-a="equipW" data-v="">Remove</button></div>`;
+        rows += Object.keys(S.weapons).map(k => row((p === 'weapon' ? h.weapon : h.secondary) === k, 'gun', hexStr(WEAPONS[k].col), WEAPONS[k].name, 'Lv ' + S.weapons[k], WEAPONS[k].desc, 'equipW', k)).join('');
+        rows += '<p class="small">Buy more guns in the Store.</p>';
+      } else if (p === 'grenade') {
+        title = 'Grenade';
+        rows = Object.keys(GRENADES).map(k => { const g = GRENADES[k]; return row(h.grenade === k, g.icon, hexStr(g.col), g.name, g.cd + 's recharge', g.desc, 'equipG', k, S.level < g.lvl ? 'Level ' + g.lvl : ''); }).join('');
+      } else if (p === 'ab0' || p === 'ab1') {
+        title = 'Ability ' + (p === 'ab0' ? 1 : 2); const i = +p[2];
+        rows = `<div class="prow"><div><b>Nothing</b></div><button class="btn sm" data-a="equipA" data-v="">Remove</button></div>` + Object.keys(ABILITIES).map(k => { const a = ABILITIES[k], inOther = h.abilities[1 - i] === k; return row(h.abilities[i] === k, a.icon, ICON_COL[a.icon], a.name, a.cd + 's cooldown' + (inOther ? ' · in other slot' : ''), a.desc, 'equipA', k, S.level < a.lvl ? 'Level ' + a.lvl : ''); }).join('');
+      } else {
+        title = p === 'armor' ? 'Armour' : 'Mod ' + (p + 1);
         const list = Object.keys(S.items).filter(k => p === 'armor' ? isArmor(k) : !isArmor(k)).sort((a, b) => 'LERC'.indexOf(itemDef(a).r) - 'LERC'.indexOf(itemDef(b).r));
         rows = `<div class="prow"><div><b>Nothing</b></div><button class="btn sm" data-a="equipI" data-v="">Remove</button></div>` + list.map(k => {
-          const d = itemDef(k), on = p === 'armor' ? h.armor === k : h.mods[p] === k, worn = S.heroes[other].armor === k || S.heroes[other].mods.includes(k) ? ' (on ' + esc(S.heroes[other].name) + ')' : h.mods.includes(k) && !on ? ' (other slot)' : '';
-          return `<div class="prow ${on ? 'on' : ''}"><div><b style="color:${RARITY[d.r].col}">${d.name}</b> <small>${RARITY[d.r].name}${worn}</small><br><small>${this.itemDesc(k)}</small></div><button class="btn sm" data-a="equipI" data-v="${k}">${on ? 'Equipped' : 'Equip'}</button></div>`;
+          const d = itemDef(k), on = p === 'armor' ? h.armor === k : h.mods[p] === k, worn = S.heroes[other].armor === k || S.heroes[other].mods.includes(k) ? ' · on ' + esc(S.heroes[other].name) : h.mods.includes(k) && !on ? ' · other slot' : '';
+          return row(on, p === 'armor' ? 'armor' : 'mod', RARITY[d.r].col, d.name, RARITY[d.r].name + worn, this.itemDesc(k), 'equipI', k);
         }).join('') + (list.length ? '' : '<p class="small">No items yet. Open reward boxes to find armour and mods.</p>');
       }
-      picker = `<div class="picker"><div class="ph"><b>Choose ${p === 'weapon' ? 'weapon' : p === 'armor' ? 'armour' : 'mod'}</b><button class="btn sm" data-a="closePick">Done</button></div>${rows}</div>`;
+      picker = `<div class="picker"><div class="ph"><b>${title}</b><button class="btn sm" data-a="closePick">Done</button></div>${rows}</div>`;
     }
     const brain = BRAIN[S.brain - 1], nextB = BRAIN[S.brain];
+    const presets = h.presets.map((p, i) => `<div class="preset ${p ? '' : 'empty'}"><b>${p ? esc(p.name) : 'Empty slot ' + (i + 1)}</b>${p ? `<div class="pico">${[p.weapon, p.secondary].filter(Boolean).map(k => `<img src="${iconURL('gun', 32, hexStr(WEAPONS[k].col))}">`).join('')}<img src="${iconURL(GRENADES[p.grenade] ? GRENADES[p.grenade].icon : 'frag', 32)}">${p.abilities.filter(Boolean).map(k => `<img src="${iconURL(ABILITIES[k].icon, 32)}">`).join('')}</div>` : ''}<div class="row">${p ? `<button class="btn sm main" data-a="loadP" data-v="${i}">Use</button>` : ''}<button class="btn sm" data-a="saveP" data-v="${i}">${p ? 'Overwrite' : 'Save current'}</button></div></div>`).join('');
     return this.topbar('home') + `<div class="panel scroll"><h2>Loadout</h2>
       <div class="tabs"><button class="tab ${id === 'him' ? 'on' : ''}" data-a="heroTab" data-v="him">${esc(S.heroes.him.name)}</button><button class="tab ${id === 'her' ? 'on' : ''}" data-a="heroTab" data-v="her">${esc(S.heroes.her.name)}</button></div>
-      <div class="playas">${S.hero === id ? '<b>You play as ' + esc(h.name) + '</b>. ' + esc(S.heroes[other].name) + ' is your AI partner.' : esc(h.name) + ' is your <b>AI partner</b>. <button class="btn sm" data-a="playAs" data-v="' + id + '">Play as ' + esc(h.name) + ' instead</button>'}<br><small>Ultimate: <b>${HERO_KITS[id].ult}</b>. ${HERO_KITS[id].ultDesc}</small></div>
+      <div class="playas">${S.hero === id ? '<b>You play as ' + esc(h.name) + '</b>. ' + esc(S.heroes[other].name) + ' is your AI partner and uses the gear you give them.' : esc(h.name) + ' is your <b>AI partner</b>. <button class="btn sm" data-a="playAs" data-v="' + id + '">Play as ' + esc(h.name) + ' instead</button>'}<br><small>Ultimate: <b>${HERO_KITS[id].ult}</b>. ${HERO_KITS[id].ultDesc}</small></div>
       ${this.statLine(id)}
-      <div class="slots">
-        ${slot('weapon', 'WEAPON', `<span style="color:${hexStr(w.col)}">${w.name}</span> Lv ${wl}`, w.desc)}
-        ${slot('armor', 'ARMOUR', ar ? ar.name : 'Empty', ar ? this.itemDesc(h.armor) : 'Tap to equip', ar ? ar.r : null)}
-        ${slot(0, 'MOD 1', h.mods[0] ? MODS[h.mods[0]].name : 'Empty', h.mods[0] ? MODS[h.mods[0]].desc : 'Tap to equip', h.mods[0] ? MODS[h.mods[0]].r : null)}
-        ${slot(1, 'MOD 2', h.mods[1] ? MODS[h.mods[1]].name : 'Empty', h.mods[1] ? MODS[h.mods[1]].desc : 'Tap to equip', h.mods[1] ? MODS[h.mods[1]].r : null)}
+      <h3 class="sub">Weapons</h3><div class="slots">
+        ${slot('weapon', 'PRIMARY', 'gun', `<span style="color:${hexStr(w.col)}">${w.name}</span> Lv ${wl}`, w.desc, null, hexStr(w.col))}
+        ${slot('secondary', 'SECONDARY', w2 ? 'gun' : 'lock', w2 ? `<span style="color:${hexStr(w2.col)}">${w2.name}</span> Lv ${S.weapons[h.secondary]}` : 'Empty', w2 ? 'Tap the swap button in battle' : 'Tap to pick a second gun', null, w2 ? hexStr(w2.col) : '#9aa3b8')}
+      </div>
+      <h3 class="sub">Grenade &amp; abilities</h3><div class="slots three">
+        ${slot('grenade', 'GRENADE', gd.icon, gd.name, gd.desc, null, hexStr(gd.col))}
+        ${abSlot(0)}${abSlot(1)}
+      </div>
+      <h3 class="sub">Gear</h3><div class="slots three">
+        ${slot('armor', 'ARMOUR', 'armor', ar ? ar.name : 'Empty', ar ? this.itemDesc(h.armor) : 'Tap to equip', ar ? ar.r : null)}
+        ${slot(0, 'MOD 1', 'mod', h.mods[0] ? MODS[h.mods[0]].name : 'Empty', h.mods[0] ? MODS[h.mods[0]].desc : 'Tap to equip', h.mods[0] ? MODS[h.mods[0]].r : null)}
+        ${slot(1, 'MOD 2', 'mod', h.mods[1] ? MODS[h.mods[1]].name : 'Empty', h.mods[1] ? MODS[h.mods[1]].desc : 'Tap to equip', h.mods[1] ? MODS[h.mods[1]].r : null)}
       </div>
       ${picker}
-      <div class="ups">
+      <h3 class="sub">Saved loadouts</h3><div class="presets">${presets}</div>
+      <h3 class="sub">Upgrades</h3><div class="ups">
         <div class="up"><div><b>Upgrade ${w.name}</b><small>Lv ${wl}/${WEAPON_MAXLV} · +12% damage per level</small></div><button class="btn main" data-a="upW" ${wl >= WEAPON_MAXLV || S.coins < wCost ? 'disabled' : ''}>${wl >= WEAPON_MAXLV ? 'MAX' : IC.coin + ' ' + fmt(wCost)}</button></div>
         <div class="up"><div><b>Train ${esc(h.name)}</b><small>Rank ${h.lv}/${HERO_MAXLV} · +9 HP and +4.5% damage per rank</small></div><button class="btn main" data-a="upH" ${h.lv >= HERO_MAXLV || S.coins < hCost ? 'disabled' : ''}>${h.lv >= HERO_MAXLV ? 'MAX' : IC.coin + ' ' + fmt(hCost)}</button></div>
         <div class="up"><div><b>Partner Brain Lv ${S.brain}/5</b><small>${brain.desc}${nextB ? '<br>Next: ' + nextB.desc : ''}</small></div><button class="btn main" data-a="upB" ${!nextB || S.shards < nextB.cost ? 'disabled' : ''}>${nextB ? IC.shard + ' ' + nextB.cost : 'MAX'}</button></div>
       </div></div>`;
+  },
+  s_skills() {
+    const free = treeFree(), rc = respecCost(), b = this.branch || 'gunner', br = TREE[b], spent = branchSpent(b);
+    const tabs = Object.keys(TREE).map(k => `<button class="tab btab ${k === b ? 'on' : ''}" style="--bc:${TREE[k].col}" data-a="branch" data-v="${k}"><img src="${iconURL(TREE[k].icon, 32, TREE[k].col)}" alt="">${TREE[k].name}<small>${branchSpent(k)} pts</small></button>`).join('');
+    const nodeHtml = n => {
+      const r = S.tree[n.id] || 0, why = nodeBlock(n.id), can = why === '', picked = r > 0;
+      const locked = !can && !picked && why !== 'No points left';
+      const pips = Array.from({length: n.max}, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('');
+      return `<button class="node ${picked ? 'has' : ''} ${r >= n.max ? 'full' : ''} ${locked ? 'locked' : ''} ${n.cap ? 'cap' : ''}" style="--bc:${br.col}" data-a="buyNode" data-v="${n.id}" ${can ? '' : 'disabled'}>
+        <div class="nr">${locked ? icon('lock', 'ni') : n.max > 1 ? r + '/' + n.max : r ? '✓' : '1'}</div>
+        <b>${n.name}</b><small>${n.txt}${n.max > 1 ? ' per rank' : ''}</small><div class="pips">${pips}</div>${!can && !picked && why !== 'Maxed' ? `<small class="req">${why}</small>` : ''}</button>`;
+    };
+    const rows = br.rows.map((row, ri) => {
+      const t = TREE_TIERS[ri], open = S.level >= t.lvl && spent >= t.req, cap = ri === br.rows.length - 1;
+      return `<div class="trow ${open ? 'open' : ''} ${cap ? 'caprow' : ''}" style="--bc:${br.col}">
+        <div class="tlabel"><b>TIER ${ri + 1}</b><small>Lv ${t.lvl}${t.req ? ' · ' + t.req + ' pts' : ''}</small>${row.length > 1 ? '<span class="pick">PICK ONE</span>' : ''}</div>
+        <div class="tnodes ${row.length > 1 ? 'two' : ''}">${row.map(nodeHtml).join('<div class="or">OR</div>')}</div></div>`;
+    }).join('<div class="tlink" style="--bc:' + br.col + '"></div>');
+    return this.topbar('home') + `<div class="panel scroll"><h2>${icon('tree', 'hic')} Skill Tree</h2>
+      <div class="treehead"><div class="pts"><b>${free}</b><small>POINTS</small></div>
+      <p class="small">1 point every level (${MAX_LEVEL - 1} max). One full path costs about ${branchPathCost('gunner')} points, so you can finish 2 branches at most. Each tier opens at a level and needs points in that branch. <b>Pick-one</b> tiers lock the other skill until you reset. Skills work for both heroes.</p>
+      <button class="btn" data-a="respec" ${treeSpent() ? '' : 'disabled'}>Reset tree<small>${rc ? IC.coin + ' ' + fmt(rc) : 'First reset free'}</small></button></div>
+      <div class="tabs">${tabs}</div>
+      <div class="bdesc" style="--bc:${br.col}"><b>${br.name}</b> · ${br.desc} · ${spent} points spent</div>
+      <div class="tree2">${rows}</div></div>`;
   },
   s_store() {
     const t = this.storeTab;
@@ -275,9 +326,21 @@ const UI = {
     heroTab(v) { this.heroTab = v; this.picker = null; this.refresh(); },
     heroTabH(v) { this.heroTab = v; this.refresh(); },
     playAs(v) { S.hero = v; save(); buildMenuScene(); this.refresh(); this.toast('You now play as ' + esc(S.heroes[v].name)); },
-    pick(v) { this.picker = v === 'weapon' || v === 'armor' ? v : +v; this.refreshKeepPicker(); },
+    pick(v) { const nv = /^\d$/.test(v) ? +v : v; this.picker = this.picker === nv ? null : nv; this.refreshKeepPicker(); },
+    equipG(v) { if (S.level < GRENADES[v].lvl) return; S.heroes[this.heroTab].grenade = v; save(); this.refreshKeepPicker(); },
+    equipA(v) { const h = S.heroes[this.heroTab], i = +String(this.picker)[2]; if (v && S.level < ABILITIES[v].lvl) return; if (v && h.abilities[1 - i] === v) h.abilities[1 - i] = h.abilities[i]; h.abilities[i] = v || null; save(); this.refreshKeepPicker(); },
+    saveP(v) { const h = S.heroes[this.heroTab], i = +v, def = h.presets[i] ? h.presets[i].name : ['Boss Killer', 'Crowd Control', 'Speed Run'][i]; const name = (prompt('Name this loadout:', def) || def).slice(0, 18); savePreset(this.heroTab, i, name); this.toast('Saved "' + esc(name) + '"'); this.refresh(); },
+    loadP(v) { if (loadPreset(this.heroTab, +v)) { buildMenuScene(); this.toast('Loadout "' + esc(S.heroes[this.heroTab].presets[+v].name) + '" equipped'); } this.refresh(); },
+    branch(v) { this.branch = v; this.refresh(); },
+    buyNode(v) { if (buyNode(v)) { SND.levelUp(); this.refresh(); } },
+    respec() { const c = respecCost(); this.popup('Reset skill tree?', `<p>All your points come back so you can try a new build.</p><p>${c ? 'Cost: ' + IC.coin + ' ' + fmt(c) + ' (goes up each time)' : 'Your first reset is free.'}</p>`, `<button class="btn main" data-cb="doRespec">Reset</button><button class="btn">Cancel</button>`); },
     closePick() { this.picker = null; this.refreshKeepPicker(); },
-    equipW(v) { S.heroes[this.heroTab].weapon = v; save(); buildMenuScene(); this.refreshKeepPicker(); },
+    equipW(v) {
+      const h = S.heroes[this.heroTab];
+      if (this.picker === 'secondary') { if (v === h.weapon) { h.weapon = h.secondary || h.weapon; } h.secondary = v || null; if (h.secondary === h.weapon) h.secondary = null; }
+      else { if (v === h.secondary) h.secondary = h.weapon; h.weapon = v; }
+      save(); buildMenuScene(); this.refreshKeepPicker();
+    },
     equipI(v) { equip(this.heroTab, this.picker, v || null); buildMenuScene(); this.refreshKeepPicker(); },
     upW() { const h = S.heroes[this.heroTab], c = wUpCost(h.weapon); if (S.coins < c) return; S.coins -= c; S.weapons[h.weapon]++; save(); SND.levelUp(); this.toast(WEAPONS[h.weapon].name + ' is now level ' + S.weapons[h.weapon]); this.refreshKeepPicker(); },
     upH() { const id = this.heroTab, c = heroUpCost(id); if (S.coins < c) return; S.coins -= c; S.heroes[id].lv++; save(); SND.levelUp(); this.refreshKeepPicker(); },
@@ -312,6 +375,7 @@ const UI = {
     giveUp() { paused = false; this.hide(); finishGame(false); },
   },
   refreshKeepPicker() { const p = this.picker; const st = this.el.querySelector('.scroll'), y = st ? st.scrollTop : 0; this.show(this.cur, this.arg); this.picker = p; this.el.innerHTML = this.s_loadout(); const s2 = this.el.querySelector('.scroll'); if (s2) s2.scrollTop = y; },
+  doRespec() { if (respecTree()) { this.toast("Skill tree reset. Spend your points again!"); this.refresh(); } else this.toast("Not enough coins"); },
   startDaily() { this.lastMode = {mode: 'daily'}; this.hide(); startGame(this.lastMode); },
   equipBought(v) { S.heroes[S.hero].weapon = v; save(); buildMenuScene(); this.refresh(); },
   doReset() { localStorage.removeItem(SAVE_KEY); location.reload(); },
@@ -355,10 +419,10 @@ const UI = {
 };
 
 /* ---------------- boot ---------------- */
-window.addEventListener('load', () => {
+window.startArenaRush = () => {
   initGfx();
   UI.init();
   requestAnimationFrame(loop);
   document.addEventListener('pointerdown', () => { unlockAudio(); if (S.settings.music) musicStart(); }, {once: false});
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-});
+};

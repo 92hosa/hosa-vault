@@ -24,3 +24,12 @@ Hosa asked for a version of Gun Bros 2 to play offline on his iPhone. Claude can
 ## Follow-ups
 - [ ] Put it on a free link (GitHub Pages) so Hosa can Add to Home Screen on his iPhone (needs his OK to publish).
 - [ ] Hosa to play and say what to change.
+
+## Update: v3 (same day)
+Hosa said the models were hideous and asked for better visuals everywhere, map features, and build choices. Changes:
+- New cartoon art style with ink outlines for heroes, enemies, guns, props and maps. Textured floors, city skylines, hazard-striped walls.
+- Map features: jump pads, slow floors (oil, goo, cryo), acid pools, speed strips, electric floor panels.
+- Loadout limits: primary gun, secondary gun (swap in battle), 1 grenade, 2 abilities, armour, 2 mods. 3 saved loadouts per hero.
+- 6 grenade types and 10 abilities, unlocked by level. Combat Roll is now an ability that unlocks at level 10.
+- Skill tree: 3 branches (Gunner, Survivor, Tactician), 24 skills. 1 point per level (59 max) but the tree costs 81, so you must pick a build. Reset is free the first time, then costs coins.
+- Icons on every in-game button and menu tile instead of words.

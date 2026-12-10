@@ -226,17 +226,18 @@ function zap(x1, z1, x2, z2, col) {
 }
 
 /* ---------------- input ---------------- */
-const IN = {move: null, aim: null, keys: {}, mouse: {x: 0, y: 0, down: false, used: false}, press: {roll: 0, nade: 0, ult: 0}, btnTouch: {}};
+const IN = {move: null, aim: null, keys: {}, mouse: {x: 0, y: 0, down: false, used: false}, press: {ab1: 0, ab2: 0, nade: 0, ult: 0, swap: 0}, btnTouch: {}};
 function layout() {
   const u = clamp(Math.min(W, H) / 400, .72, 1.15);
   const aim = {x: W - 110 * u - SAFE.r, y: H - 105 * u - SAFE.b};
   return {u, move: {x: 105 * u + SAFE.l, y: H - 105 * u - SAFE.b}, aim, R: 58 * u,
-    btn: {roll: {x: aim.x - 135 * u, y: aim.y + 30 * u, r: 32 * u, label: 'ROLL'}, nade: {x: aim.x - 120 * u, y: aim.y - 85 * u, r: 30 * u, label: 'NADE'}, ult: {x: aim.x - 25 * u, y: aim.y - 140 * u, r: 36 * u, label: 'ULT'}}};
+    btn: {ab1: {x: aim.x - 140 * u, y: aim.y + 28 * u, r: 31 * u}, ab2: {x: aim.x - 128 * u, y: aim.y - 58 * u, r: 31 * u}, nade: {x: aim.x - 78 * u, y: aim.y - 122 * u, r: 29 * u}, ult: {x: aim.x + 2 * u, y: aim.y - 150 * u, r: 36 * u},
+      swap: {x: W / 2 + Math.min(260, W * .3) / 2 + 34 * u, y: H - SAFE.b - 26 * u, r: 24 * u}}};
 }
 function setupInput() {
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase(); IN.keys[k] = true;
-    if (k === ' ') IN.press.roll = 1; if (k === 'q') IN.press.nade = 1; if (k === 'e') IN.press.ult = 1;
+    if (k === ' ' || k === '1') IN.press.ab1 = 1; if (k === 'f' || k === '2') IN.press.ab2 = 1; if (k === 'q') IN.press.nade = 1; if (k === 'e') IN.press.ult = 1; if (k === 'r' || k === 'tab') { IN.press.swap = 1; e.preventDefault(); }
     if (k === 'escape' || k === 'p') { if (G && !G.over) UI.togglePause(); }
   });
   addEventListener('keyup', e => { IN.keys[e.key.toLowerCase()] = false; });
@@ -285,8 +286,8 @@ function readPlayerInput(f) {
     if (e) { ang = Math.atan2(e.z - f.z, e.x - f.x); firing = true; }
   }
   if (ang === null && l > .1) ang = Math.atan2(mz, mx);
-  const out = {mx, mz, firing, ang, roll: IN.press.roll, nade: IN.press.nade, ult: IN.press.ult};
-  IN.press.roll = IN.press.nade = IN.press.ult = 0;
+  const out = {mx, mz, firing, ang, ab1: IN.press.ab1, ab2: IN.press.ab2, nade: IN.press.nade, ult: IN.press.ult, swap: IN.press.swap};
+  IN.press.ab1 = IN.press.ab2 = IN.press.nade = IN.press.ult = IN.press.swap = 0;
   return out;
 }
 function aimAssist(f, a) {
@@ -343,27 +344,33 @@ function makeFighter(id, ai) {
   const tw = G && G.twist;
   return {id, ai, h, st, wid: h.weapon, w: WEAPONS[h.weapon], m, x: 0, z: 0, r: .5, hp: st.hp, maxhp: st.hp, ang: -Math.PI / 2, cd: 0, spin: 0, inv: 1.5,
     rollT: 0, rollCd: 0, rdx: 0, rdz: 0, nadeCd: 2, ult: 0, overT: 0, down: false, reviveP: 0, phoenix: st.phoenix, walk: 0, recoil: 0, beamT: 0, alt: 0,
-    name: h.name, hitFlash: 0, dodgeCd: 0, downs: 0, pSpd: tw && tw.pSpd || 1, beam: null, mx: 0, mz: 0};
+    name: h.name, hitFlash: 0, dodgeCd: 0, downs: 0, pSpd: tw && tw.pSpd || 1, beam: null, mx: 0, mz: 0, y: 0};
 }
+function makeFighterFull(id, ai) { const f = makeFighter(id, ai); setupLoadout(f); return f; }
+const HIT_MAT = new THREE.MeshBasicMaterial({color: 0xffffff});
 function updateFighter(f, dt) {
   const m = f.m;
+  f.throwT = (f.throwT || 0) - dt; f.castT = (f.castT || 0) - dt;
+  if (m.rig && (f.down || f.jump)) animRig(f, m, dt, false, 0, 0);
   if (f.down) {
-    m.body.rotation.x = -Math.PI / 2 * .95; m.body.position.y = .3; m.root.position.set(f.x, 0, f.z);
+    if (!m.rig) { m.body.rotation.x = -Math.PI / 2 * .95; m.body.position.y = .3; } m.root.position.set(f.x, 0, f.z);
     const helper = G.fighters.find(o => o !== f && !o.down && dst(o.x, o.z, f.x, f.z) < 1.8);
-    if (helper) { f.reviveP += dt / (helper.ai ? (S.brain >= 3 ? 1.5 : 3) : 2); if (f.reviveP >= 1) reviveFighter(f, .5); }
+    if (helper) { f.reviveP += dt * (1 + (helper.st.reviveSpd || 0)) / (helper.ai ? (S.brain >= 3 ? 1.5 : 3) : 2); if (f.reviveP >= 1) reviveFighter(f, .5); }
     else f.reviveP = Math.max(0, f.reviveP - dt * .3);
     if (f.beam) f.beam.visible = false;
     return;
   }
   const inp = f.ai ? aiInput(f, dt) : readPlayerInput(f);
   if (f.st.regen) f.hp = Math.min(f.maxhp, f.hp + f.st.regen * dt);
-  f.inv = Math.max(0, f.inv - dt); f.rollCd -= dt; f.nadeCd -= dt; f.hitFlash -= dt; f.overT -= dt; f.dodgeCd -= dt;
-  // movement & roll
-  if (inp.roll && f.rollCd <= 0) {
-    const l = Math.hypot(inp.mx, inp.mz); f.rdx = l > .1 ? inp.mx / l : Math.cos(f.ang); f.rdz = l > .1 ? inp.mz / l : Math.sin(f.ang);
-    f.rollT = .32; f.rollCd = 1.1; burst(f.x, .2, f.z, COL.dust, 10, 3, .5, .4, 1, 2, SMOKE); tone(300, .12, 'sine', .03, -150);
-  }
-  const spd = 7 * f.st.spd * f.pSpd;
+  f.inv = Math.max(0, f.inv - dt); f.hitFlash -= dt; f.overT -= dt; f.dodgeCd -= dt;
+  tickAbilities(f, dt);
+  if (f.jump) { updateJump(f, dt); if (inp.ang !== null) f.ang = inp.ang; f.m.root.rotation.y = Math.PI / 2 - f.ang; if (m.rig) return; f.m.legL.rotation.x = .6; f.m.legR.rotation.x = -.3; return; }
+  f.mx = inp.mx; f.mz = inp.mz;
+  if (inp.swap) swapWeapon(f);
+  if (inp.ab1) useAbility(f, 0); if (inp.ab2) useAbility(f, 1);
+  if (f.ai) aiAbilities(f);
+  fighterZones(f, dt); if (f.jump) return;
+  const spd = 7 * f.st.spd * f.pSpd * f.zoneSlow * (f.rageT > 0 ? 1.35 : 1);
   if (f.rollT > 0) { f.rollT -= dt; f.x += f.rdx * 17 * dt; f.z += f.rdz * 17 * dt; }
   else { f.x += inp.mx * spd * dt; f.z += inp.mz * spd * dt; }
   collide(f, f.r);
@@ -379,36 +386,38 @@ function updateFighter(f, dt) {
     else if (f.cd <= 0) fireWeapon(f);
   } else if (f.beam) f.beam.visible = false;
   // grenade & ultimate
-  if (inp.nade && f.nadeCd <= 0) throwGrenade(f, inp.nadeTarget);
+  if (inp.nade && f.nadeCharges > 0) throwNade(f, inp.nadeTarget);
   if (inp.ult && f.ult >= 100) useUlt(f);
   // animate
   f.walk += dt * (moving ? 11 : 0);
   const sw = moving ? Math.sin(f.walk) * .7 : 0;
-  m.legL.rotation.x = sw; m.legR.rotation.x = -sw;
+  m.legL.rotation.x = sw; m.legR.rotation.x = -sw; m.legL.userData.knee.rotation.x = Math.max(0, -sw) * .9; m.legR.userData.knee.rotation.x = Math.max(0, sw) * .9;
   m.body.position.y = moving ? Math.abs(Math.cos(f.walk)) * .06 : Math.sin(G.t * 2) * .015;
-  m.body.rotation.x = f.rollT > 0 ? (1 - f.rollT / .32) * TAU : 0;
+  m.body.rotation.x = f.rollT > 0 && !m.rig ? (1 - f.rollT / .32) * TAU : 0;
+  if (m.rig) { m.body.position.y = 0; animRig(f, m, dt, moving, inp.mx, inp.mz); }
   m.root.position.set(f.x, 0, f.z);
   m.root.rotation.y = Math.PI / 2 - f.ang;
+  animArmor(m, G.t, dt, moving);
   f.recoil = Math.max(0, f.recoil - dt * 6);
-  m.gun.position.z = .5 - f.recoil * .15; m.armR.rotation.x = -1.35 + f.recoil * .2;
+  if (m.rig) m.gun.position.z = -f.recoil * .12; else m.gun.position.z = .48 - f.recoil * .15; m.armR.rotation.x = (m.armR.userData.bx || -1.25) + f.recoil * .2; m.root.position.y = 0;
   if (m.gunMesh.userData.spinner) m.gunMesh.userData.spinner.rotation.z += dt * (5 + f.spin * 40);
   if (f.overT > 0 && Math.random() < .5) PARTS.add(f.x + rnd(-.4, .4), rnd(.3, 2), f.z + rnd(-.4, .4), 0, 2, 0, .5, .3, .05, COL.gold, 1, 0, 1);
-  const flash = f.hitFlash > 0 || (f.inv > 0 && f.inv < 1.4 && (G.t * 20 | 0) % 2);
-  m.root.visible = !(flash && f.hitFlash <= 0 && f.inv > 0 && (G.t * 20 | 0) % 2 && false);
+  if (!f.skins || f.skinsFor !== m.gunMesh) { f.skins = []; f.skinsFor = m.gunMesh; m.root.traverse(o => { if (o.isMesh && o.material.isMeshToonMaterial && !o.userData.isInk) f.skins.push(o); }); f.flashing = false; }
+  const fl = f.hitFlash > 0; if (fl !== f.flashing) { f.flashing = fl; for (const o of f.skins) { if (fl) { o.userData.mat0 = o.material; o.material = HIT_MAT; } else if (o.userData.mat0) o.material = o.userData.mat0; } }
 }
 function fireWeapon(f) {
   const w = f.w, st = f.st;
   let rate = w.rate * st.rate * (f.overT > 0 ? 2 : 1);
   if (w.spin) rate *= .2 + .8 * f.spin;
   f.cd = 1 / rate;
-  const dmg = st.weaponDmg * (f.overT > 0 ? 1.3 : 1);
-  const n = w.n || 1;
+  const dmg = st.weaponDmg * (f.overT > 0 ? 1.3 : 1) * (f.rageT > 0 ? 1.5 : 1);
+  const n = (w.n || 1) + (st.extraShot || 0);
   let side = 0; if (f.wid === 'twins') { f.alt = 1 - f.alt; side = f.alt ? -.38 : .12; }
   const ca = Math.cos(f.ang), sa = Math.sin(f.ang), px = -sa, pz = ca;
   const mz = f.m.gunMesh.userData.muzzle + .55;
   const ox = f.x + ca * mz + px * (side || .1), oz = f.z + sa * mz + pz * (side || .1);
   for (let i = 0; i < n; i++) {
-    const a = f.ang + (n > 1 ? (i / (n - 1) - .5) * w.spread + rnd(-.05, .05) : rnd(-w.spread, w.spread));
+    const a = f.ang + (n > 1 ? (i / (n - 1) - .5) * Math.max(w.spread, .12) + rnd(-.05, .05) : rnd(-w.spread, w.spread));
     const sp = w.spd * (n > 1 ? rnd(.85, 1.1) : 1);
     spawnBullet(f, ox, oz, a, sp, dmg, w);
   }
@@ -418,7 +427,7 @@ function fireWeapon(f) {
   if (!f.ai || Math.random() < .5) SND.shot(w);
 }
 function spawnBullet(f, x, z, a, sp, dmg, w) {
-  const b = {src: f, x, z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, life: w.life, dmg, pierce: w.pierce || 0, boom: w.boom || 0, chain: w.chain || 0, orb: w.orb || 0, flame: w.flame || 0, slow: w.slow || 0, kb: w.kb || 1, hits: null, col: w.col, tick: 0, r: w.orb ? w.orb : w.flame ? .4 : w.thick ? .35 : .22, y: 1.3};
+  const b = {src: f, x, z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, life: w.life, dmg, pierce: (w.pierce || 0) + (f.st && f.st.pierce || 0), boom: w.boom || 0, chain: w.chain || 0, orb: w.orb || 0, flame: w.flame || 0, slow: w.slow || 0, kb: w.kb || 1, hits: null, col: w.col, tick: 0, r: w.orb ? w.orb : w.flame ? .4 : w.thick ? .35 : .22, y: 1.3};
   if (w.flame) b.mesh = null;
   else if (w.orb) { b.mesh = take('orb', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(unitSphere, new THREE.MeshBasicMaterial({color: 0x0a0010}))); const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.25, .12, 8, 30), basicMat(0xc77dff)); r2.rotation.x = Math.PI / 2; g.add(r2); g.userData.r2 = r2; return g; }); b.mesh.scale.set(.45, .45, .45); }
   else if (w.boom && !w.n) { b.mesh = take('rocket', () => new THREE.Mesh(unitSphere, basicMat(0xffffff))); b.mesh.material.color.set(w.col); b.mesh.scale.set(.22, .22, .45); }
@@ -436,10 +445,10 @@ function fireBeam(f, dt) {
   f.beam.visible = true; f.beam.position.set(sx + ca * len / 2, 1.3, sz + sa * len / 2); f.beam.rotation.y = Math.atan2(ca, sa);
   const wob = 1 + Math.sin(G.t * 60) * .15;
   f.beam.userData.core.scale.set(.12 * wob, .12 * wob, len); f.beam.userData.outer.scale.set(.45 * wob, .45 * wob, len);
-  f.cd -= 0; f.beamT -= dt;
+  f.beamT -= dt;
   if (f.beamT > 0) return;
   f.beamT = 1 / (w.rate * st.rate * (f.overT > 0 ? 2 : 1));
-  const dmg = st.weaponDmg * (f.overT > 0 ? 1.3 : 1);
+  const dmg = st.weaponDmg * (f.overT > 0 ? 1.3 : 1) * (f.rageT > 0 ? 1.5 : 1);
   for (const e of G.enemies) {
     if (e.spawnT > 0 || e.dead) continue;
     const rx = e.x - sx, rz = e.z - sz, t = rx * ca + rz * sa;
@@ -462,6 +471,7 @@ function throwGrenade(f, target) {
 }
 function useUlt(f) {
   f.ult = 0; shake(8); SND.roar();
+  if (f.st.ultReset) { f.abil.forEach(a => a && (a.cd = 0)); f.nadeCharges = f.nadeMax; }
   if (f.id === 'him') { f.overT = 6; banner('OVERDRIVE!', '#ffd23f'); ring(f.x, f.z, .5, 6, 0xffd23f, .5); flashLight(f.x, f.z, 0xffd23f, 80, .4); }
   else {
     banner('ORBITAL STRIKE!', '#6ff7ff');
@@ -484,8 +494,10 @@ function reviveFighter(f, frac) {
   popText(f.x, f.z, 'BACK UP!', '#4cd97b', 20); tone(523, .2, 'triangle', .05, 300);
 }
 function hurtFighter(f, dmg, sx, sz) {
-  if (f.down || f.inv > 0 || f.rollT > 0 || G.over) return;
+  if (f.down || f.inv > 0 || f.rollT > 0 || f.jump || G.over) return;
   dmg *= (1 - f.st.def) * G.eDmg;
+  if (f.st.lastStand && f.hp / f.maxhp < .3) dmg *= .7;
+  if (f.cheat && f.hp - dmg <= 0) { f.cheat = 0; f.hp = 1; f.inv = 2; popText(f.x, f.z, 'UNKILLABLE!', '#4cd97b', 22); ring(f.x, f.z, .5, 4, 0x4cd97b, .6); return; }
   f.hp -= dmg; f.inv = .28; f.hitFlash = .12;
   popText(f.x, f.z, '-' + Math.round(dmg), '#ff6b6b', 15);
   if (sx !== undefined) { const d = dst(f.x, f.z, sx, sz) || 1; f.x += (f.x - sx) / d * .35; f.z += (f.z - sz) / d * .35; collide(f, f.r); }
@@ -503,7 +515,7 @@ function downFighter(f) {
 
 /* ---------------- AI partner ---------------- */
 function aiInput(f, dt) {
-  const pl = G.fighters[0], out = {mx: 0, mz: 0, firing: false, ang: null, roll: 0, nade: 0, ult: 0};
+  const pl = G.fighters[0], out = {mx: 0, mz: 0, firing: false, ang: null, nade: 0, ult: 0};
   let tx, tz;
   const ne = nearestEnemy(f.x, f.z, 18), range = weaponRange(f.w);
   if (pl.down) { tx = pl.x; tz = pl.z; }
@@ -520,13 +532,14 @@ function aiInput(f, dt) {
     const lead = dst(ne.x, ne.z, f.x, f.z) / Math.max(10, f.w.spd || 40);
     out.ang = Math.atan2(ne.z + (ne.vz || 0) * lead - f.z, ne.x + (ne.vx || 0) * lead - f.x) + rnd(-.04, .04); out.firing = true;
   }
-  if (S.brain >= 2 && f.nadeCd <= 0 && ne) {
+  if (f.weps.length > 1 && ne && f.swapCd <= -6) { const d2 = dst(ne.x, ne.z, f.x, f.z), r0 = weaponRange(f.w), r1 = weaponRange(WEAPONS[f.weps[1 - f.wi]]); if ((d2 > r0 && r1 > r0) || (d2 < r0 * .5 && r1 < r0)) out.swap = 1; }
+  if (S.brain >= 2 && f.nadeCharges > 0 && ne) {
     let cnt = 0; for (const e of G.enemies) if (dst(e.x, e.z, ne.x, ne.z) < 3.5) cnt++;
     if (cnt >= 4 && dst(ne.x, ne.z, f.x, f.z) < 10) { out.nade = 1; out.nadeTarget = {x: ne.x, z: ne.z}; }
   }
   if (S.brain >= 4 && f.ult >= 100) { let cnt = 0; for (const e of G.enemies) if (dst(e.x, e.z, f.x, f.z) < 9) cnt++; if (cnt >= 5 || G.enemies.some(e => e.boss)) out.ult = 1; }
   if (S.brain >= 5 && f.dodgeCd <= 0) {
-    for (const b of G.ebullets) { if (dst(b.x, b.z, f.x, f.z) < 2.2) { const dd = Math.atan2(b.vz, b.vx) + Math.PI / 2; out.mx = Math.cos(dd); out.mz = Math.sin(dd); out.roll = 1; f.dodgeCd = 1.5; break; } }
+    for (const b of G.ebullets) { if (dst(b.x, b.z, f.x, f.z) < 2.2) { const dd = Math.atan2(b.vz, b.vx) + Math.PI / 2; out.mx = Math.cos(dd); out.mz = Math.sin(dd); f.dodgeCd = .6; break; } }
   }
   return out;
 }
@@ -561,6 +574,7 @@ function spawnEnemy(type, o = {}) {
   return e;
 }
 function enemyTarget(e) {
+  if (G.decoy && dst(G.decoy.x, G.decoy.z, e.x, e.z) < 18) return G.decoy;
   if (e.targetGen && G.gen && G.gen.hp > 0) return G.gen;
   let best = null, bd = 1e9;
   for (const f of G.fighters) { if (f.down) continue; const d = dst(f.x, f.z, e.x, e.z); if (d < bd) { bd = d; best = f; } }
@@ -568,6 +582,7 @@ function enemyTarget(e) {
 }
 function damageTarget(t, dmg, sx, sz) {
   if (!t) return;
+  if (t.kind === 'decoy') { burst(t.x, 1, t.z, COL.purple, 4, 3, .4, .2); return; }
   if (t.isGen) { t.hp -= dmg * G.eDmg * .6; t.flash = .1; burst(t.x, 1.5, t.z, C3(0x3dfcff), 4, 3, .4, .25); if (t.hp <= 0 && !G.over) { G.wipeT = .01; G.genDead = true; } }
   else hurtFighter(t, dmg, sx, sz);
 }
@@ -588,13 +603,17 @@ function updateEnemies(dt) {
       if (Math.random() < .5) SMOKE.add(e.x + rnd(-.5, .5), .2, e.z + rnd(-.5, .5), 0, 1.5, 0, .6, .5, 1, COL.dust, .6, 0, 1);
       continue;
     }
-    e.flash -= dt; e.slowT -= dt; e.atkCd -= dt;
+    e.flash -= dt; e.slowT -= dt; e.atkCd -= dt; e.frozen = (e.frozen || 0) - dt;
+    if (e.stunT > 0) { e.stunT -= dt; P.skin.emissive.setHex(0x8fb4ff); P.skin.emissiveIntensity = .4 + Math.random() * .3; e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= .9; e.kz *= .9; if (!e.fly) collide(e, e.r * .9); P.root.position.set(e.x, 0, e.z); if (Math.random() < .1) zap(e.x - .5, e.z, e.x + .5, e.z + rnd(-.5, .5), 0x8fb4ff); continue; }
+    if (e.frozen > 0) { P.skin.emissive.setHex(0x9ad9ff); P.skin.emissiveIntensity = .5; }
     P.skin.emissiveIntensity = e.flash > 0 ? .9 : (e.wind > 0 || e.fuse > 0 ? .35 + Math.sin(G.t * 30) * .3 : 0);
     if (e.wind > 0 || e.fuse > 0) P.skin.emissive.setHex(0xff3030); else P.skin.emissive.setHex(0xffffff);
     const t = enemyTarget(e);
     const tx = t ? t.x : e.x + Math.cos(G.t + e.walk), tz = t ? t.z : e.z + Math.sin(G.t + e.walk);
     const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz) || 1, tr = t ? t.r : 0;
-    const sl = e.slowT > 0 ? 1 - e.slowAmt : 1;
+    const sl = (e.slowT > 0 ? 1 - e.slowAmt : 1) * (G.warpT > 0 ? .4 : 1) * enemyZoneMul(e, dt);
+    if (G.warpT > 0) e.atkCd += dt * .6;
+
     let vx = dx / d, vz = dz / d, speed = e.spd * sl;
     if (e.boss) { const r = bossUpdate(e, dt, t, dx, dz, d); vx = r.vx; vz = r.vz; speed = r.speed * sl; }
     else if (e.d.ranged) {
@@ -663,7 +682,7 @@ function hitEnemy(e, dmg, src, kx, kz, o = {}) {
   if (!e.boss && kx !== undefined) { const kb = (o.kb || 1) * (e.type === 'brute' ? .25 : e.elite ? .5 : 1) * 3.5; e.kx += kx * kb; e.kz += kz * kb; }
   const slw = Math.max(src ? src.st.slow : 0, o.slow || 0); if (slw) { e.slowT = 1.5; e.slowAmt = slw; if (o.slow) burst(e.x, 1, e.z, C3(0x9ad9ff), 2, 2, .4, .2); }
   if (!o.quiet || crit || Math.random() < .2) popText(e.x + rnd(-.3, .3), e.z, (crit ? '' : '') + Math.round(dmg), crit ? '#ffd23f' : '#ffffff', crit ? 22 : 14, (e.boss ? 4 : 2) * e.scale);
-  if (src) { src.ult = Math.min(100, src.ult + (o.quiet ? .06 : .3)); G.dmgDealt += dmg; }
+  if (src) { src.ult = Math.min(100, src.ult + (o.quiet ? .06 : .3) * (1 + (src.st.ultGain || 0))); G.dmgDealt += dmg; }
   if (src && src.st.chainChance && !o.chained && Math.random() < src.st.chainChance) chainLightning(e, dmg * .6, src, 3, 0x8fb4ff);
   if (!o.quiet) SND.hit();
   if (e.hp <= 0) killEnemy(e, src);
@@ -702,7 +721,8 @@ function killEnemy(e, src, exploded) {
   if (e.elite) { G.elitesKilled++; G.hitStop = .05; shake(6); }
   if (d.model === 'brute') { G.hitStop = Math.max(G.hitStop, .04); shake(5); }
   if (src && src.st.leech) src.hp = Math.min(src.maxhp, src.hp + src.st.leech);
-  if (src) src.ult = Math.min(100, src.ult + (e.elite ? 12 : 3.5));
+  if (src) src.ult = Math.min(100, src.ult + (e.elite ? 12 : 3.5) * (1 + (src.st.ultGain || 0)));
+  if (src && src.st && src.st.killBoom && !e.boss && !exploded && Math.random() < src.st.killBoom) explode(e.x, e.z, 2.4, 30 * src.st.dmg, src, {col: 0xff6b5a, weak: 1});
   if (e.boss) {
     G.bossesKilled++; G.boss = G.enemies.find(o => o.boss && !o.dead) || null; G.slowmo = 1.2; shake(25); SND.boom(true);
     for (let i = 0; i < 6; i++) G.timers.push({t: i * .12, fn: () => { const x = e.x + rnd(-2, 2), z = e.z + rnd(-2, 2); flashSphere(x, 1.5, z, 4, 0xffa23a, .5); burst(x, 1.5, z, COL.fire, 30, 8, .7, .6); SND.boom(); }});
@@ -899,7 +919,7 @@ function updateBullets(dt) {
   G.bullets = G.bullets.filter(b => b.life > 0);
   // enemy shots
   for (const b of G.ebullets) {
-    b.life -= dt; b.x += b.vx * dt; b.z += b.vz * dt; b.m.position.set(b.x, b.y, b.z);
+    const wk = G.warpT > 0 ? .4 : 1; b.life -= dt * wk; b.x += b.vx * dt * wk; b.z += b.vz * dt * wk; b.m.position.set(b.x, b.y, b.z);
     const s = solidAt(b.x, b.z);
     if (s && !s.barrel) { b.life = 0; burst(b.x, b.y, b.z, C3(0x9dff5a), 4, 3, .3, .2); continue; }
     for (const f of G.fighters) if (!f.down && dst(f.x, f.z, b.x, b.z) < f.r + b.r) { hurtFighter(f, b.dmg, b.x - b.vx, b.z - b.vz); b.life = 0; break; }
@@ -911,7 +931,7 @@ function updateBullets(dt) {
   for (const n of G.nades) {
     n.t += dt; const k = Math.min(1, n.t / n.dur);
     n.m.position.set(n.x0 + (n.tx - n.x0) * k, 1.3 + Math.sin(k * Math.PI) * 3, n.z0 + (n.tz - n.z0) * k); n.m.rotation.x += dt * 10;
-    if (k >= 1) { n.done = true; give(n.m); explode(n.tx, n.tz, 3.6, n.dmg, n.src, {col: 0xffa23a}); }
+    if (k >= 1) { n.done = true; give(n.m); nadeLand(n); }
   }
   G.nades = G.nades.filter(n => !n.done);
 }
@@ -937,7 +957,7 @@ function updatePickups(dt) {
 function collectPickup(p, f) {
   p.done = true;
   if (p.kind === 'coin') { G.coins += p.v; G.coinSnd = (G.coinSnd || 0) + 1; if (G.coinSnd < 4) SND.coin(G.combo); PARTS.add(p.x, 1, p.z, 0, 2, 0, .2, .4, .1, COL.gold, 1, 0, 0); }
-  else if (p.kind === 'hp') { const tgt = G.fighters.filter(o => !o.down).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0] || f; tgt.hp = Math.min(tgt.maxhp, tgt.hp + tgt.maxhp * .3); popText(tgt.x, tgt.z, '+HEAL', '#4cd97b', 18); burst(tgt.x, 1, tgt.z, COL.heal, 14, 2, .6, .3); tone(600, .18, 'sine', .05, 300); }
+  else if (p.kind === 'hp') { const tgt = G.fighters.filter(o => !o.down).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0] || f; tgt.hp = Math.min(tgt.maxhp, tgt.hp + tgt.maxhp * .3 * (1 + (f.st.healBonus || 0))); popText(tgt.x, tgt.z, '+HEAL', '#4cd97b', 18); burst(tgt.x, 1, tgt.z, COL.heal, 14, 2, .6, .3); tone(600, .18, 'sine', .05, 300); }
   else if (p.kind === 'shard') { G.shards += p.v; popText(f.x, f.z, '+' + p.v + ' SHARD', '#c77dff', 18); tone(1500, .2, 'sine', .04, 500); }
   else { G.cores++; popText(f.x, f.z, 'CORE ' + G.cores + '/' + G.obj.need, '#3dfcff', 18); tone(880, .15, 'triangle', .05, 400); }
 }
@@ -956,9 +976,9 @@ function startGame(cfg) {
   SCN.add(ARENA.group); setTheme(ARENA.theme);
   G = {cfg, mode: cfg.mode, c: cfg.c, m: cfg.m, diff: cfg.diff || 'normal', twist, t: 0, over: false, enemies: [], bullets: [], ebullets: [], nades: [], pickups: [], texts: [], timers: [],
     fighters: [], coins: 0, shards: 0, xp: 0, kills: 0, elitesKilled: 0, bossesKilled: 0, cores: 0, combo: 0, comboT: 0, bestCombo: 0, dmgDealt: 0, boxesWon: [],
-    queue: [], spawnT: 1.5, wave: 0, waveTotal: 0, between: 0, hpMul: 1, dmgMul: 1, spdMul: 1, eDmg: 1, coinMul: 1, xpMul: 1, hitStop: 0, slowmo: 0, banner: null, hurtT: 0, wipeT: 0, gen: null, boss: null, obj: null, cap: 14, contRate: 0};
+    clouds: [], pulls: [], helpers: [], decoy: null, warpT: 0, queue: [], spawnT: 1.5, wave: 0, waveTotal: 0, between: 0, hpMul: 1, dmgMul: 1, spdMul: 1, eDmg: 1, coinMul: 1, xpMul: 1, hitStop: 0, slowmo: 0, banner: null, hurtT: 0, wipeT: 0, gen: null, boss: null, obj: null, cap: 14, contRate: 0};
   if (twist) { G.eDmg = twist.eDmg || 1; }
-  const p = makeFighter(S.hero, false), a = makeFighter(partnerId(), true);
+  const p = makeFighterFull(S.hero, false), a = makeFighterFull(partnerId(), true);
   p.x = -1.3; p.z = 2; a.x = 1.3; a.z = 2;
   G.fighters = [p, a];
   camPos.x = 0; camPos.z = 2;
@@ -1124,11 +1144,12 @@ function quitGame() { endGameCleanup(); UI.toMenuScene(); }
 let MENU = null;
 function buildMenuScene() {
   endGameCleanup();
-  ARENA = buildArena('docks', 42); SCN.add(ARENA.group); setTheme(ARENA.theme);
+  ARENA = buildArena('docks', 42, {clear: [{x: 0, z: 0, r: 5}, {x: -6, z: 8, r: 6}, {x: 6, z: 8, r: 6}, {x: 0, z: 12, r: 6}]}); SCN.add(ARENA.group); setTheme(ARENA.theme);
   ARENA.obstacles.forEach(o => { if (Math.hypot(o.x, o.z) < 9) {} });
   const a = heroModel(S.hero), b = heroModel(partnerId());
   a.root.position.set(-1.1, 0, 0); b.root.position.set(1.1, 0, 0);
   a.root.rotation.y = .25; b.root.rotation.y = -.25;
+  for (const m of [a, b]) if (!m.rig) { m.gun.rotation.set(1.15, -.35, 0); m.gun2.rotation.set(1.15, .35, 0); m.gun.position.set(.22, 1.1, .35); }
   ACTORS.add(a.root, b.root);
   const ped = M(cy(3.2, 3.4, .2, 32), mat(0x1b2030, {metal: .6, rough: .3}), 0, .1, 0); ped.receiveShadow = true; ACTORS.add(ped);
   const rim = M(new THREE.TorusGeometry(3.3, .06, 8, 48), glow(0x3dfcff), 0, .2, 0, false); rim.rotation.x = Math.PI / 2; ACTORS.add(rim);
@@ -1149,8 +1170,12 @@ function updateMenuScene(dt) {
     CAM.lookAt(side * 2, 1.3, 0);
   }
   HEROLIGHT.position.set(0, 4, 3); HEROLIGHT.intensity = 40;
+  if (ARENA && ARENA.anim) for (const fn of ARENA.anim) fn(dt);
+
   SUN.position.set(8, 16, 10); SUN.target.position.set(0, 0, 0);
   for (const [m, ph] of [[MENU.a, 0], [MENU.b, 1.3]]) {
+    animArmor(m, t + ph, dt, false);
+    if (m.rig) { if (m.rig.cur_full !== 'full:Idle') rigPlay(m.rig, 'full', 'Idle'); m.rig.mixer.update(dt); continue; }
     m.body.position.y = Math.sin(t * 2 + ph) * .02; m.head.rotation.y = Math.sin(t * .7 + ph) * .3;
     m.armL.rotation.x = -1.0 + Math.sin(t * 1.5 + ph) * .05; m.armR.rotation.x = -1.0 + Math.sin(t * 1.5 + ph) * .05;
   }
@@ -1166,6 +1191,7 @@ function update(dt) {
   updateEnemies(dt);
   updateBullets(dt);
   updatePickups(dt);
+  updateCombatExtras(dt);
   for (let i = G.timers.length - 1; i >= 0; i--) { const t = G.timers[i]; t.t -= dt; if (t.t <= 0) { G.timers.splice(i, 1); t.fn(); } }
   if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.coinSnd = 0;
@@ -1179,7 +1205,7 @@ function update(dt) {
   const p = G.fighters[0], fx = p.down ? (G.fighters[1].x + p.x) / 2 : p.x, fz = p.down ? (G.fighters[1].z + p.z) / 2 : p.z;
   const lead = 1.6; const ax = fx + (p.down ? 0 : Math.cos(p.ang) * lead * (IN.aim || IN.mouse.down ? 1 : .3)), az = fz + (p.down ? 0 : Math.sin(p.ang) * lead * (IN.aim || IN.mouse.down ? 1 : .3));
   camPos.x += (ax - camPos.x) * (1 - Math.exp(-5 * dt)); camPos.z += (az - camPos.z) * (1 - Math.exp(-5 * dt));
-  const cl = ARENA.half - (W / H < 1 ? 5 : 9); camPos.x = clamp(camPos.x, -cl, cl); camPos.z = clamp(camPos.z, -ARENA.half + 7, ARENA.half - 4);
+  const cl = ARENA.half - (W / H < 1 ? 5 : 9); camPos.x = clamp(camPos.x, -cl, cl); camPos.z = clamp(camPos.z, -ARENA.half + 7, ARENA.half - (W / H < 1 ? 7 : 5));
   const k = W / H < 1 ? 1.55 : W / H < 1.4 ? 1.2 : 1;
   camShake.v *= Math.exp(-9 * dt);
   const sh = camShake.v * .04;
@@ -1257,15 +1283,33 @@ function drawHUD() {
   }
   x.globalAlpha = 1;
   // ability buttons
-  const btn = (b, ready, k, col, icon) => {
-    x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fillStyle = ready ? col : 'rgba(30,34,50,.7)'; x.fill();
-    x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.5)'; x.stroke();
-    if (k < 1) { x.beginPath(); x.moveTo(b.x, b.y); x.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + TAU * k); x.closePath(); x.fillStyle = 'rgba(255,255,255,.18)'; x.fill(); }
-    x.fillStyle = '#fff'; x.font = '900 ' + Math.round(b.r * .42) + 'px system-ui'; x.fillText(icon, b.x, b.y + b.r * .15);
+  const btn = (b, ready, k, col, icon, txt) => {
+    const g = x.createRadialGradient(b.x, b.y - b.r * .4, b.r * .1, b.x, b.y, b.r);
+    g.addColorStop(0, ready ? 'rgba(60,68,96,.95)' : 'rgba(30,34,50,.8)'); g.addColorStop(1, ready ? 'rgba(18,22,36,.95)' : 'rgba(12,14,22,.8)');
+    x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fillStyle = g; x.fill();
+    if (k < 1) { x.beginPath(); x.arc(b.x, b.y, b.r - 2, -Math.PI / 2, -Math.PI / 2 + TAU * k); x.lineWidth = 4; x.strokeStyle = col; x.globalAlpha = .7; x.stroke(); x.globalAlpha = 1; }
+    else { x.beginPath(); x.arc(b.x, b.y, b.r - 1.5, 0, TAU); x.lineWidth = 3.5; x.strokeStyle = col; x.stroke(); }
+    x.globalAlpha = ready ? 1 : .4; drawIcon(x, icon, b.x, b.y, b.r * 1.25, col); x.globalAlpha = 1;
+    if (txt) { x.font = '900 ' + Math.round(b.r * .5) + 'px system-ui'; x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(txt, b.x, b.y + b.r * .18); x.fillStyle = '#fff'; x.fillText(txt, b.x, b.y + b.r * .18); }
   };
-  btn(L.btn.roll, p.rollCd <= 0, 1 - Math.max(0, p.rollCd) / 1.1, 'rgba(46,196,182,.75)', 'ROLL');
-  btn(L.btn.nade, p.nadeCd <= 0, 1 - Math.max(0, p.nadeCd) / 7, 'rgba(255,162,58,.8)', 'NADE');
-  const ub = L.btn.ult; btn(ub, p.ult >= 100, p.ult / 100, p.ult >= 100 ? (G.t * 4 | 0) % 2 ? 'rgba(255,210,63,.95)' : 'rgba(255,120,63,.95)' : 'rgba(255,210,63,.5)', p.ult >= 100 ? 'ULT!' : Math.floor(p.ult) + '%');
+  for (let i = 0; i < 2; i++) {
+    const a = p.abil[i], b = L.btn['ab' + (i + 1)];
+    if (!a) { x.globalAlpha = .35; x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fillStyle = 'rgba(20,24,36,.6)'; x.fill(); x.setLineDash([4, 4]); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 2; x.stroke(); x.setLineDash([]); x.globalAlpha = 1; continue; }
+    const ad = ABILITIES[a.id]; btn(b, a.cd <= 0, 1 - Math.max(0, a.cd) / (a.max * cdMul(p)), ICON_COL[ad.icon], ad.icon, a.cd > 0 ? Math.ceil(a.cd) + '' : '');
+  }
+  const gd = GRENADES[p.nadeId], nb = L.btn.nade;
+  btn(nb, p.nadeCharges > 0, p.nadeCharges > 0 ? 1 : 1 - Math.max(0, p.nadeCd) / nadeMaxCd(p), gd.col === undefined ? '#ffa23a' : '#' + gd.col.toString(16).padStart(6, '0'), gd.icon, p.nadeCharges > 0 ? '' : Math.ceil(p.nadeCd) + '');
+  if (p.nadeMax > 1) { x.beginPath(); x.arc(nb.x + nb.r * .72, nb.y - nb.r * .72, 9 * u, 0, TAU); x.fillStyle = '#ffd23f'; x.fill(); x.fillStyle = '#111'; x.font = '900 ' + Math.round(11 * u) + 'px system-ui'; x.fillText(p.nadeCharges, nb.x + nb.r * .72, nb.y - nb.r * .72 + 4 * u); }
+  const ub = L.btn.ult, uready = p.ult >= 100;
+  btn(ub, uready, p.ult / 100, uready ? ((G.t * 4 | 0) % 2 ? '#ffd23f' : '#ff8f3f') : '#ffd23f', p.id === 'him' ? 'overdrive' : 'orbital', uready ? '' : Math.floor(p.ult) + '%');
+  if (uready) { x.beginPath(); x.arc(ub.x, ub.y, ub.r + 5 + Math.sin(G.t * 8) * 3, 0, TAU); x.strokeStyle = 'rgba(255,210,63,.7)'; x.lineWidth = 3; x.stroke(); }
+  if (p.weps.length > 1) {
+    const sb = L.btn.swap, other = WEAPONS[p.weps[1 - p.wi]];
+    btn(sb, p.swapCd <= 0, 1, '#9fb3ff', 'swap', '');
+    x.textAlign = 'left'; x.font = '800 ' + Math.round(9 * u) + 'px system-ui'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText(other.name.toUpperCase(), sb.x + sb.r + 6, sb.y + 4); x.textAlign = 'center';
+  }
+  if (p.rageT > 0) { x.font = '900 12px system-ui'; x.fillStyle = '#ff3d3d'; x.fillText('RAMPAGE ' + p.rageT.toFixed(1), W / 2, hy - 38 * u); }
+  if (G.warpT > 0) { x.fillStyle = 'rgba(154,217,255,' + (.08 + Math.sin(G.t * 5) * .03) + ')'; x.fillRect(0, 0, W, H); }
   if (p.overT > 0) { x.font = '900 12px system-ui'; x.fillStyle = '#ffd23f'; x.fillText('OVERDRIVE ' + p.overT.toFixed(1), W / 2, hy - 24 * u); }
   // banner
   if (G.banner) {

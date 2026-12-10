@@ -12,10 +12,10 @@ function defaultSave() {
     v: 2, coins: 300, shards: 15, revives: 1, xp: 0, level: 1,
     hero: 'him', named: false,
     heroes: {
-      him: {name: 'Hosa', skin: SKIN_TONES[2], hair: 'twists', hairCol: '#0d0a08', beard: 'stubble', outfit: '#1b1f2a', outfit2: '#c0392b', weapon: 'pulse', armor: null, mods: [null, null], lv: 1},
-      her: {name: 'Nova', skin: SKIN_TONES[3], hair: 'puffs', hairCol: '#0d0a08', beard: 'none', outfit: '#2ec4b6', outfit2: '#1b1f2a', weapon: 'pulse', armor: null, mods: [null, null], lv: 1},
+      him: {name: 'Hosa', skin: SKIN_TONES[2], hair: 'twists', hairCol: '#0d0a08', beard: 'stubble', outfit: '#1b1f2a', outfit2: '#c0392b', weapon: "pulse", secondary: null, grenade: "frag", abilities: ["medkit", null], presets: [null, null, null], armor: null, mods: [null, null], lv: 1},
+      her: {name: 'Nova', skin: SKIN_TONES[3], hair: 'puffs', hairCol: '#0d0a08', beard: 'none', outfit: '#2ec4b6', outfit2: '#1b1f2a', weapon: "pulse", secondary: null, grenade: "frag", abilities: ["medkit", null], presets: [null, null, null], armor: null, mods: [null, null], lv: 1},
     },
-    brain: 1,
+    brain: 1, tree: {}, respecs: 0,
     weapons: {pulse: 1},
     items: {},
     boxes: {supply: 1, elite: 0, mythic: 0},
@@ -55,7 +55,7 @@ const isArmor = id => !!ARMORS[id];
 /* ---------- stats ---------- */
 function heroStats(id) {
   const h = S.heroes[id];
-  const st = {hp: 100, def: 0, spd: 1, dmg: 1, rate: 1, crit: .05, critDmg: 1, coin: 0, regen: 0, leech: 0, slow: 0, chainChance: 0, phoenix: 0, magnet: 0, nade: 0};
+  const st = {hp: 100, def: 0, spd: 1, dmg: 1, rate: 1, crit: .05, critDmg: 1, coin: 0, regen: 0, leech: 0, slow: 0, chainChance: 0, phoenix: 0, magnet: 0, nade: 0, pierce: 0, killBoom: 0, ultGain: 0, extraShot: 0, healBonus: 0, lastStand: 0, reviveSpd: 0, cheatDeath: 0, cdr: 0, nadeCharges: 1, freeCast: 0, ultReset: 0, partner: 0};
   st.hp += (h.lv - 1) * 9; st.dmg += (h.lv - 1) * .045 + (S.level - 1) * .01;
   const add = d => {
     if (!d) return;
@@ -65,6 +65,10 @@ function heroStats(id) {
     if (d.chainChance) st.chainChance += d.chainChance; if (d.phoenix) st.phoenix = 1; if (d.magnet) st.magnet += d.magnet; if (d.nade) st.nade += d.nade;
   };
   add(ARMORS[h.armor]); for (const m of h.mods) add(MODS[m]);
+  const ts = treeStats(); add(ts);
+  for (const k of ["pierce", "killBoom", "ultGain", "extraShot", "healBonus", "lastStand", "reviveSpd", "cheatDeath", "cdr", "freeCast", "ultReset", "partner"]) if (ts[k]) st[k] = (st[k] || 0) + ts[k];
+  if (ts.nadeCharges) st.nadeCharges += ts.nadeCharges;
+  if (id !== S.hero && ts.partner) { st.hp *= 1 + ts.partner; st.dmg += ts.partner; }
   st.def = Math.min(.6, Math.max(-.2, st.def));
   const w = WEAPONS[h.weapon], wl = S.weapons[h.weapon] || 1;
   st.weaponDmg = w.dmg * (1 + .12 * (wl - 1)) * st.dmg;
@@ -185,3 +189,51 @@ function missionUnlocked(c, m) {
   return S.campaign[mKey(c - 1, CHAPTERS[c - 1].missions.length - 1)] > 0;
 }
 function chapterStars(c) { let s = 0; CHAPTERS[c].missions.forEach((_, m) => s += S.campaign[mKey(c, m)] || 0); return s; }
+
+/* ---------- skill tree ---------- */
+const treePoints = () => S.level - 1;
+const treeSpent = () => Object.keys(S.tree).reduce((s, k) => s + (TREE_NODES[k] ? S.tree[k] || 0 : 0), 0);
+const treeFree = () => treePoints() - treeSpent();
+const branchSpent = b => TREE[b].rows.flat().reduce((s, n) => s + (S.tree[n.id] || 0), 0);
+const rowSpent = (b, ri) => TREE[b].rows[ri].reduce((s, n) => s + (S.tree[n.id] || 0), 0);
+/* why a skill can't be bought right now ('' = it can) */
+function nodeBlock(id) {
+  const n = TREE_NODES[id]; if (!n) return 'Unknown';
+  const r = S.tree[id] || 0, tier = TREE_TIERS[n.row];
+  if (r >= n.max) return 'Maxed';
+  if (n.choice) { const other = TREE[n.branch].rows[n.row].find(o => o !== n); if (S.tree[other.id]) return 'You picked ' + other.name; }
+  if (S.level < tier.lvl) return 'Reach level ' + tier.lvl;
+  if (branchSpent(n.branch) < tier.req) return 'Spend ' + tier.req + ' points in ' + TREE[n.branch].name;
+  if (n.row > 0 && !rowSpent(n.branch, n.row - 1)) return 'Learn a skill in the tier above first';
+  if (treeFree() <= 0) return 'No points left';
+  return '';
+}
+function treeStats() {
+  const t = {};
+  for (const id in S.tree) { const n = TREE_NODES[id], r = S.tree[id]; if (!n || !r) continue; for (const k in n.per) t[k] = (t[k] || 0) + n.per[k] * r; }
+  return t;
+}
+function canBuyNode(id) { return nodeBlock(id) === ''; }
+
+function buyNode(id) { if (!canBuyNode(id)) return false; S.tree[id] = (S.tree[id] || 0) + 1; save(); return true; }
+const respecCost = () => S.respecs === 0 ? 0 : Math.min(5000, 500 * S.respecs);
+function respecTree() { const c = respecCost(); if (S.coins < c) return false; S.coins -= c; S.tree = {}; S.respecs++; save(); return true; }
+
+/* ---------- loadout presets (3 per hero) ---------- */
+const LOADOUT_KEYS = ['weapon', 'secondary', 'grenade', 'abilities', 'armor', 'mods'];
+function savePreset(heroId, i, name) {
+  const h = S.heroes[heroId], p = {name: name || ('Loadout ' + (i + 1))};
+  for (const k of LOADOUT_KEYS) p[k] = JSON.parse(JSON.stringify(h[k]));
+  h.presets[i] = p; save();
+}
+function loadPreset(heroId, i) {
+  const h = S.heroes[heroId], p = h.presets[i]; if (!p) return false;
+  const other = S.heroes[heroId === 'him' ? 'her' : 'him'];
+  h.weapon = S.weapons[p.weapon] ? p.weapon : h.weapon;
+  h.secondary = p.secondary && S.weapons[p.secondary] && p.secondary !== h.weapon ? p.secondary : null;
+  h.grenade = GRENADES[p.grenade] && S.level >= GRENADES[p.grenade].lvl ? p.grenade : 'frag';
+  h.abilities = p.abilities.map(a => a && ABILITIES[a] && S.level >= ABILITIES[a].lvl ? a : null);
+  const take = id => { if (!id || !S.items[id]) return null; if (other.armor === id) other.armor = null; other.mods = other.mods.map(m => m === id ? null : m); return id; };
+  h.armor = take(p.armor); h.mods = p.mods.map(take);
+  save(); return true;
+}
