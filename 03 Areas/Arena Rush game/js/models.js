@@ -213,7 +213,7 @@ function buildHero(o) {
 }
 function heroModel(id) {
   const h = S.heroes[id], a = h.armor ? ARMORS[h.armor].col : undefined;
-  const cfg = {female: id === 'her', skin: h.skin, hair: h.hair, hairCol: h.hairCol, beard: h.beard, outfit: h.outfit, outfit2: h.outfit2, armorCol: a, armor: h.armor};
+  const cfg = {female: id === 'her', skin: h.skin, hair: h.hair, hairCol: h.hairCol, beard: h.beard, body: h.body, outfit: h.outfit, outfit2: h.outfit2, armorCol: a, armor: h.armor};
   const m = (typeof ASSETS !== 'undefined' && ASSETS.ready && rigHero(cfg)) || buildHero(cfg);
   setHeroGun(m, h.weapon);
   return m;

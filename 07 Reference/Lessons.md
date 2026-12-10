@@ -14,3 +14,4 @@ updated: 2026-12-10
 - Games Claude makes for Hosa must look polished like a real mobile game, not simple flat shapes. Ask what he wants it to look and feel like before building.
 - In games, Hosa prefers icons over text labels on buttons, and likes build choices: loadout limits, skill trees with more skills than points, respecs, saved presets.
 - Hosa gave standing permission (2026-12-10) to download any free models for the Arena Rush game. He wants real 3D models, not hand-built shapes, and wants Claude to keep improving the game in rounds.
+- Arena Rush: Dylan wants characters that look human (real proportions), not big-headed chibi models. (2026-12-10)

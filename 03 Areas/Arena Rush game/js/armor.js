@@ -24,6 +24,7 @@ const ARMOR_LOOK = {
   void:       {main: 0x1c0b2e, glow: 0xc23dff, helm: 'horns', shoulders: 'spikes', chest: 'core', back: 'tendrils', gaunt: 'claws', aura: 'wisps'},
   xeno:       {main: 0x2f5a2a, glow: 0x9dff5a, helm: 'xeno', shoulders: 'bio', chest: 'ribs', back: 'spines', gaunt: 'bio'},
   prism:      {main: 0xb8a6ff, glow: 0xffffff, helm: 'crystalcrown', shoulders: 'crystal', back: 'energywings', chest: 'core', aura: 'prisms'},
+  champion:   {main: 0xc8962a, glow: 0xfff0a0, helm: 'crown', shoulders: 'big', chest: 'core', back: 'starwings', gaunt: 'big', boots: 'greaves', aura: 'halo'},
   starforged: {main: 0x1a2a5a, glow: 0x7fb4ff, helm: 'visor', shoulders: 'big', chest: 'core', back: 'starwings', gaunt: 'plate', boots: 'greaves', aura: 'crystals'},
 };
 function dressArmor(P, id, female) {

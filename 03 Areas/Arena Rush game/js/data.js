@@ -48,6 +48,7 @@ const ARMORS = {
   titan:      {name: 'Titan Shell',        r: 'L', hp: 180, def: .25,  col: 0x8a6a1f},
   aurora:     {name: 'Aurora Suit',        r: 'L', hp: 120, def: .18,  regen: 4, spd: .08, col: 0x3fd0c9},
   couture:    {name: 'Hosa Couture Armour', r: 'L', hp: 150, def: .20,  spd: .10, coin: .25, col: 0x111111, desc: 'Designer drip. +25% coins.'},
+  champion:   {name: 'Champion Regalia',   r: 'L', hp: 230, def: .27,  regen: 3, spd: .05, col: 0xffc83a, road: 1},
   xeno:       {name: 'Xeno Bio-Plate',     r: 'E', hp: 90,  def: .14,  regen: 1.5, col: 0x2f5a2a},
   crystal:    {name: 'Crystal Warden',     r: 'L', hp: 170, def: .22,  regen: 2, col: 0x6fd8ff},
   void:       {name: 'Void Carapace',      r: 'L', hp: 140, def: .2,   spd: .08, col: 0x1c0b2e},

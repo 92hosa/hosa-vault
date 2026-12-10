@@ -124,7 +124,7 @@ function addXP(n) {
   }
   return ups;
 }
-function itemsOf(r) { return Object.keys(ARMORS).filter(k => ARMORS[k].r === r).concat(Object.keys(MODS).filter(k => MODS[k].r === r)); }
+function itemsOf(r) { return Object.keys(ARMORS).filter(k => ARMORS[k].r === r && !ARMORS[k].road).concat(Object.keys(MODS).filter(k => MODS[k].r === r)); }
 
 /* Open a reward box. Duplicates turn into coins or a bonus box. */
 function openBox(type) {
@@ -168,7 +168,7 @@ function loginCheck() {
 function todaysTwist() { return TWISTS[hashStr(today()) % TWISTS.length]; }
 function dailyDeal() {
   if (S.deal.date !== today()) {
-    const pool = Object.keys(ARMORS).concat(Object.keys(MODS)).filter(k => !S.items[k]);
+    const pool = Object.keys(ARMORS).filter(k => !ARMORS[k].road).concat(Object.keys(MODS)).filter(k => !S.items[k]);
     const rng = hashStr(today() + 'deal');
     S.deal = {date: today(), item: pool.length ? pool[rng % pool.length] : null, bought: false};
     save();

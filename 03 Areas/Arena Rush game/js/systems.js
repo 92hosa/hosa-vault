@@ -66,3 +66,23 @@ function claimQuest(i) {
   q.claimed = true; if (q.reward.coins) S.coins += q.reward.coins; if (q.reward.shards) S.shards += q.reward.shards; save(); return q.reward;
 }
 function claimQuestBonus() { const Q = questsToday(); if (Q.bonus || !Q.list.every(q => q.claimed)) return false; Q.bonus = true; S.boxes.elite++; save(); return true; }
+
+/* =========================================================
+   RANK ROAD: a prize for every level you reach, 2 to 60.
+   Level 60 unlocks armour you can't get anywhere else.
+   ========================================================= */
+function roadReward(L) {
+  if (L === 60) return {box: 'mythic', n: 2, item: 'champion', label: 'Champion Regalia + 2 Mythic Boxes', icon: 'armor', big: 1};
+  if (L % 10 === 0) return L >= 30 ? {box: 'mythic', n: 1, shards: L, label: 'Mythic Box + ' + L + ' shards', icon: 'box', big: 1} : {box: 'elite', n: 1, shards: L, label: 'Elite Box + ' + L + ' shards', icon: 'box', big: 1};
+  if (L % 5 === 0) return {box: 'supply', n: 1, shards: 20 + Math.round(L / 2), label: "Supply Box + " + (20 + Math.round(L / 2)) + ' shards', icon: 'box'};
+  return {coins: 150 + L * 25, label: fmt(150 + L * 25) + ' coins', icon: 'coin'};
+}
+function roadSave() { return S.road || (S.road = {}); }
+function roadClaimable() { let n = 0; for (let L = 2; L <= S.level; L++) if (!roadSave()[L]) n++; return n; }
+function claimRoad(L) {
+  if (L < 2 || L > S.level || roadSave()[L]) return null;
+  const r = roadReward(L); roadSave()[L] = 1;
+  if (r.coins) S.coins += r.coins; if (r.shards) S.shards += r.shards; if (r.box) S.boxes[r.box] = (S.boxes[r.box] || 0) + (r.n || 1);
+  if (r.item) S.items[r.item] = 1;
+  save(); return r;
+}

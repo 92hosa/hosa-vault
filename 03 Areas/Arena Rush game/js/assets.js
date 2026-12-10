@@ -13,7 +13,7 @@ const ASSET_FILES = {
 const ASSETS = {gltf: {}, ready: false, failed: false};
 function loadAssets(onProgress) {
   const loader = new THREE.GLTFLoader(), keys = Object.keys(ASSET_FILES); let done = 0;
-  return Promise.all(keys.map(k => new Promise(res => loader.load(ASSET_FILES[k], g => { ASSETS.gltf[k] = g; done++; onProgress && onProgress(done / keys.length); res(); }, undefined, e => { console.warn('model failed', k, e); ASSETS.failed = true; done++; res(); }))))
+  return Promise.all(keys.map(k => new Promise(res => loader.load(ASSET_FILES[k], g => { ASSETS.gltf[k] = g; if (typeof HUMAN_FILES !== 'undefined' && HUMAN_FILES[k]) g.animations.forEach(c => { c.name = 'H_' + c.name.split('|').pop(); }); done++; onProgress && onProgress(done / keys.length); res(); }, undefined, e => { console.warn('model failed', k, e); ASSETS.failed = true; done++; res(); }))))
     .then(() => { ASSETS.ready = !ASSETS.failed; });
 }
 /* finds an animation clip by name fragments, first match wins */
@@ -73,7 +73,7 @@ const hexRgb = h => { const n = typeof h === 'string' ? parseInt(h.replace('#', 
    Body comes from one model, head from another (same skeleton).
    ========================================================= */
 const RIG_HIDE = ['axe', 'shield', 'mug', 'knife', 'crossbow', 'throwable', 'sword', 'hat', 'helmet', 'cape', 'staff', 'wand', 'book', 'quiver', 'arrow', 'blade'];
-const LOWER_BONES = /^(root|hips|upperleg|lowerleg|foot|toes|kneeik|control-|heelik|ik-)/i;
+const LOWER_BONES = /^(root|body|hips|upperleg|lowerleg|foot|toes|pt[lr]$|kneeik|control-|heelik|ik-)/i;
 const SUB_CLIPS = {};
 function subClip(key, clip, part) {
   const id = key + clip.name + part;
@@ -107,8 +107,9 @@ function pinTo(bone, obj, worldPos, worldRot, worldScale) {
   obj.position.copy(worldPos); if (worldRot) obj.rotation.copy(worldRot); if (worldScale) obj.scale.copy(worldScale);
   obj.updateMatrixWorld(true); bone.attach(obj);
 }
-const HEAVY_ARMOR = {riot: 1, juggernaut: 1, titan: 1, starforged: 1, crystal: 1, hazmat: 1};
+const HEAVY_ARMOR = {champion: 1, riot: 1, juggernaut: 1, titan: 1, starforged: 1, crystal: 1, hazmat: 1};
 function rigHero(o) {
+  if (humansReady()) { const h = rigHuman(o); if (h) return h; }
   const f = o.female, heavy = HEAVY_ARMOR[o.armor];
   const bodyKey = heavy ? 'knight' : f ? 'rogue' : 'barbarian', headKey = f ? 'rogue' : 'barbarian';
   const rig = makeRig(bodyKey, {hide: RIG_HIDE}); if (!rig) return null;
@@ -189,24 +190,25 @@ function rigPlay(rig, layer, names, o = {}) {
   a.fadeIn(o.fade || .15).play();
   rig['act_' + layer] = a; rig['cur_' + layer] = key;
 }
+const KAY_ANIMS = {aim: '2H_Ranged_Aiming', run: 'Running_A', back: 'Walking_Backwards', left: 'Running_Strafe_Left', right: 'Running_Strafe_Right', idle: 'Idle', death: 'Death_A', roll: 'Dodge_Forward', jump: 'Jump_Idle', throw: 'Throw', cast: 'Spellcast_Shoot', menu: 'Idle', runSpd: 1.1, backSpd: 1.8};
 function animRig(f, m, dt, moving, mx, mz) {
-  const r = m.rig;
-  if (f.down) rigPlay(r, 'full', 'Death_A', {once: true});
-  else if (f.jump) rigPlay(r, 'full', 'Jump_Idle');
-  else if (f.rollT > 0) rigPlay(r, 'full', 'Dodge_Forward', {speed: 1.6});
+  const r = m.rig, A = r.A || KAY_ANIMS;
+  if (f.down) rigPlay(r, 'full', A.death, {once: true});
+  else if (f.jump) rigPlay(r, 'full', A.jump);
+  else if (f.rollT > 0) rigPlay(r, 'full', A.roll, {speed: 1.6});
   else {
     if (r.cur_full) { r.act_full && r.act_full.fadeOut(.15); r.act_full = null; r.cur_full = null; r.cur_upper = null; r.cur_lower = null; }
-    if (f.throwT > 0) rigPlay(r, 'upper', 'Throw', {once: true, speed: 1.6});
-    else if (f.castT > 0) rigPlay(r, 'upper', 'Spellcast_Shoot', {once: true, speed: 1.4});
-    else rigPlay(r, 'upper', '2H_Ranged_Aiming');
+    if (f.throwT > 0) rigPlay(r, 'upper', A.throw, {once: true, speed: 1.6});
+    else if (f.castT > 0) rigPlay(r, 'upper', A.cast, {once: true, speed: 1.4});
+    else rigPlay(r, 'upper', A.aim);
     if (moving) {
       // compare where we run with where we aim
       const face = f.ang, run = Math.atan2(mz, mx); let d = run - face; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
       const ad = Math.abs(d);
-      if (ad < .8) rigPlay(r, 'lower', 'Running_A', {speed: 1.1});
-      else if (ad > 2.3) rigPlay(r, 'lower', 'Walking_Backwards', {speed: 1.8});
-      else rigPlay(r, 'lower', d > 0 ? 'Running_Strafe_Left' : 'Running_Strafe_Right', {speed: 1.1});
-    } else rigPlay(r, 'lower', 'Idle');
+      if (ad < .8) rigPlay(r, 'lower', A.run, {speed: A.runSpd});
+      else if (ad > 2.3) rigPlay(r, 'lower', A.back, {speed: A.backSpd});
+      else rigPlay(r, 'lower', d > 0 ? A.left : A.right, {speed: A.runSpd});
+    } else rigPlay(r, 'lower', A.idle);
   }
   r.mixer.update(dt);
 }
@@ -216,6 +218,7 @@ function animRig(f, m, dt, moving, mx, mz) {
    ========================================================= */
 const ENEMY_RIGS = {shield: {key: 'skWarrior', s: .95}, necro: {key: 'skMage', s: .9}, sniper: {key: 'skRogue', s: .76},walker: {key: 'skMinion', s: .78}, runner: {key: 'skRogue', s: .74}, spitter: {key: 'skMage', s: .8}, brute: {key: 'skWarrior', s: 1.25}, abom: {key: 'skWarrior', s: 2.3}};
 function rigEnemy(type, elite) {
+  if (typeof ZOMBIE_RIGS !== 'undefined' && ZOMBIE_RIGS[type] && humansReady()) { const z = rigZombie(type, elite); if (z) return z; }
   const d = ENEMIES[type], cfg = ENEMY_RIGS[type]; if (!cfg || !ASSETS.ready) return null;
   const rig = makeRig(cfg.key, {hide: RIG_HIDE}); if (!rig) return null;
   const tint = new THREE.Color(d.col).lerp(new THREE.Color(0xffffff), .18);
@@ -238,7 +241,10 @@ function rigEnemy(type, elite) {
   return P;
 }
 function animEnemyRig(e, P, dt, mv) {
+  if (P.zombie) return animZombie(e, P, dt, mv);
   const r = P.rig, t = e.type;
+  // flinch: a quick squash and lean back when hit
+  const fk = Math.max(0, e.flash) / .08; P.body.scale.set(1 + fk * .14, 1 - fk * .12, 1 + fk * .14); P.body.rotation.x = -fk * .22;
   if (e.stunT > 0 || e.frozen > 0) { r.mixer.update(dt * (e.frozen > 0 ? 0 : .2)); return; }
   if (e.aimT > 0) { rigPlay(r, 'full', ['1H_Ranged_Aiming', 'Spellcast_Raise']); r.mixer.update(dt); return; }
   if (e.castT > 0) { e.castT -= dt; rigPlay(r, 'full', ['Spellcast_Summon', 'Spellcast_Raise'], {speed: 1.3}); r.mixer.update(dt); return; }
@@ -249,7 +255,13 @@ function animEnemyRig(e, P, dt, mv) {
 }
 function rigCorpse(e) {
   const P = e.P; if (!P.rig) return false;
-  rigPlay(P.rig, 'full', ['Death_C_Skeletons', 'Death_A'], {once: true, fade: .05});
+  // bones scatter and a puff of alien goo
+  P.body.scale.set(1, 1, 1); P.body.rotation.x = 0;
+  const big = e.boss ? 3 : e.type === 'brute' || e.type === 'shield' ? 1.6 : 1;
+  burst(e.x, 1.2 * big, e.z, C3(P.zombie ? 0x5a8a2a : 0xe6dcc6), Math.round(10 * big), 5, .7, .22 * big, 5, 14);
+  burst(e.x, .6, e.z, C3(e.d.col), Math.round(8 * big), 3, .5, .3 * big, 2, 6);
+  ring(e.x, e.z, .2, 1.6 * big, e.d.col, .35);
+  rigPlay(P.rig, 'full', P.zombie ? 'H_Death' : ['Death_C_Skeletons', 'Death_A'], {once: true, fade: .05, speed: P.zombie ? 1.6 : 1});
   (G.corpses || (G.corpses = [])).push({P, t: 1.3});
   return true;
 }
@@ -268,4 +280,213 @@ function kitProp(name, size) {
   obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   const w = new THREE.Group(); w.add(obj); obj.position.y = -box.min.y * k;
   return {obj: w, hw: sz.x * k / 2, hd: sz.z * k / 2, h: sz.y * k};
+}
+
+/* =========================================================
+   HUMAN HEROES (CC0): Quaternius "Ultimate Animated Character
+   Pack". Real human proportions, one shared skeleton, so
+   heads, bodies and outfits can be mixed and recoloured.
+   ========================================================= */
+const HUMAN_FILES = {hHoodie: 'hoodie', hCasual: 'casual', hBusiness: 'business', hAdv: 'adventurer', hSwat: 'swat', hWoman1: 'woman1', hWoman2: 'woman2', hPunk: 'punk'};
+for (const k in HUMAN_FILES) ASSET_FILES[k] = 'assets/humans/' + HUMAN_FILES[k] + '.glb';
+// outfit styles: which model, which materials take the outfit and trim colours, which head piece is its hair
+const HUMAN_BODIES = {
+  hoodie:  {name: 'Hoodie',   key: 'hHoodie',   main: ['Purple'], trim: ['LightBlue'], hair: ['Hair']},
+  jacket:  {name: 'Jacket',   key: 'hCasual',   main: ['LightBrown'], trim: ['LightBlue', 'Red_Dark'], hair: ['Hair']},
+  suit:    {name: 'Suit',     key: 'hBusiness', main: ['Suit'], trim: ['Tie'], hair: ['Hair']},
+  ranger:  {name: 'Ranger',   key: 'hAdv',      main: ['Green', 'LightGreen'], trim: ['Brown', 'Brown2'], hair: ['Hair']},
+  tank:    {name: 'Tank top', key: 'hWoman1',   main: ['Orange'], trim: ['White'], hair: ['Hair_Blond'], brows: ['Hair_Brown'], f: 1},
+  dress:   {name: 'Dress',    key: 'hWoman2',   main: ['LimeGreen'], trim: ['Gold', 'Red'], hair: ['Red'], f: 1},
+  punk:    {name: 'Punk',     key: 'hPunk',     main: ['Pink'], trim: ['Black'], hair: ['Pink'], brows: ['Hair_Brown'], f: 1},
+};
+const HUMAN_BODY_LIST = f => Object.keys(HUMAN_BODIES).filter(k => !!HUMAN_BODIES[k].f === !!f);
+const HUMAN_ANIMS = {aim: 'H_Idle_Gun_Pointing', run: 'H_Run', back: 'H_Run_Back', left: 'H_Run_Left', right: 'H_Run_Right', idle: 'H_Idle_Gun', death: 'H_Death', roll: 'H_Roll', jump: 'H_Idle_Gun', throw: 'H_Sword_Slash', cast: 'H_Interact', menu: 'H_Idle', runSpd: 1, backSpd: 1.1};
+const HUMAN_SCALE = 1.4;    // the models are 1.8 tall; heroes end up about 2.5, easy to see from above
+function humansReady() { return Object.keys(HUMAN_FILES).every(k => ASSETS.gltf[k]); }
+function rigHuman(o) {
+  const f = o.female, heavy = HEAVY_ARMOR[o.armor];
+  const style = HUMAN_BODIES[o.body] && !!HUMAN_BODIES[o.body].f === !!f ? o.body : (f ? 'tank' : 'hoodie'), BD = HUMAN_BODIES[style];
+  const rig = makeRig(heavy ? 'hSwat' : BD.key); if (!rig) return null;
+  rig.A = HUMAN_ANIMS; rig.human = true;
+  const C = h => new THREE.Color(h), skinC = C(o.skin), hairC = C(o.hairCol); let outC = C(o.outfit), out2C = C(o.outfit2);
+  // light armour dyes the clothes in its own colours so it reads as a suit
+  const AL = o.armor && typeof ARMOR_LOOK !== "undefined" && ARMOR_LOOK[o.armor];
+  if (AL && !heavy) { outC = C(AL.main).lerp(outC, .12); out2C = C(AL.main).multiplyScalar(.55).lerp(out2C, .25); }
+  const metal = C(o.armorCol !== undefined ? o.armorCol : 0x8a93a6), metalD = metal.clone().lerp(C(0x10131c), .45);
+  rig.root.updateMatrixWorld(true);
+  // heavy armour wears the armoured suit, but keeps the hero's own face
+  if (heavy) {
+    let anchor = null; rig.root.traverse(m => { if (m.isSkinnedMesh) { if (/Head/.test(m.name)) m.visible = false; else anchor = anchor || m; } });
+    ASSETS.gltf[BD.key].scene.traverse(src => {
+      if (!src.isSkinnedMesh || !/Head/.test(src.name)) return;
+      const h = src.clone(); h.userData.headPart = 1;
+      h.bind(new THREE.Skeleton(src.skeleton.bones.map(b => rig.bones[b.name]), src.skeleton.boneInverses), src.bindMatrix);
+      anchor.parent.add(h);
+    });
+  }
+  const toon = c => new THREE.MeshToonMaterial({color: c, gradientMap: TOON_RAMP});
+  const has = (list, n) => list && list.includes(n);
+  const metalM = toon(metalD), metal2M = toon(metalD.clone().multiplyScalar(.45)), skinM = toon(skinC.clone().multiplyScalar(.6)), skinM2 = toon(skinC.clone().multiplyScalar(.5));
+  const outM = toon(outC), out2M = toon(out2C), browM = toon(hairC.clone().multiplyScalar(.8)), eyeM = toon(C(0x16110e));
+  let headSkin = null;
+  rig.root.traverse(m => {
+    if (!m.isSkinnedMesh || !m.visible) return;
+    const n = m.material.name, isHead = /Head/.test(m.name);
+    if (isHead && has(BD.hair, n)) { m.visible = false; return; }              // the creator's hair replaces the model's
+    if (n === 'Skin') { m.material = skinM; if (isHead && !headSkin) headSkin = m; }
+    else if (n === 'Skin_Darker') m.material = skinM2;
+    else if (n === 'Eyebrows' || (isHead && has(BD.brows, n))) m.material = browM;
+    else if (n === 'Eye' || (isHead && n === 'Brown') || (isHead && n === 'Black')) m.material = eyeM;
+    else if (heavy && !isHead && n === 'Swat') m.material = metalM;
+    else if (heavy && !isHead && n === 'Swat_Black') m.material = metal2M;
+    else if (!heavy && has(BD.main, n)) m.material = outM;
+    else if (!heavy && has(BD.trim, n)) m.material = out2M;
+    else m.material = toon(m.material.color ? m.material.color.clone() : C(0x888888));
+  });
+  // measure the head so hair and helmets fit it
+  rig.root.updateMatrixWorld(true); headSkin.skeleton.update();
+  const hb = new THREE.Box3().setFromObject(headSkin, true), hs = hb.getSize(new THREE.Vector3());
+  const hr = Math.max(hs.x, hs.z) * .5 * 1.04, hc = new THREE.Vector3((hb.min.x + hb.max.x) / 2, hb.min.y + hs.y * .6, (hb.min.z + hb.max.z) / 2 - hs.z * .04);
+  const kh = hr / .292;
+  const B = rig.bones, hb0 = B.Head;
+  const hairG = new THREE.Group(); buildHair(hairG, o.hair, mat(o.hairCol), o.hairCol);
+  if (!f && o.beard && o.beard !== 'none' && typeof buildBeard === 'function') buildBeard(hairG, o.beard, o.hairCol);
+  pinTo(hb0, hairG, hc.clone().add(new THREE.Vector3(0, -.02 * kh, 0)), null, new THREE.Vector3(kh, kh, kh));
+  // armour hookups at the same spots as the old hero, sized to a human
+  const headP = new THREE.Group(); pinTo(hb0, headP, hc.clone().add(new THREE.Vector3(0, -.06 * kh, .01)), null, new THREE.Vector3(kh * 1.05, kh, kh * 1.05));
+  const wp = b => b.getWorldPosition(new THREE.Vector3());
+  const hipY = wp(B.Hips).y, shY = (wp(B.UpperArmL).y + wp(B.UpperArmR).y) / 2 + .03, span = wp(B.UpperArmL).distanceTo(wp(B.UpperArmR));
+  const sy = (shY - hipY) / (1.52 - .77), sx = span / .424 * .52;
+  const bodyP = new THREE.Group(); pinTo(B.Chest, bodyP, new THREE.Vector3(wp(B.Chest).x, shY - 1.52 * sy, wp(B.Chest).z + .01), null, new THREE.Vector3(sx, sy, sx * 1.45));
+  const up = new THREE.Vector3(0, 1, 0);
+  const elbow = (lo, hi) => { const g = new THREE.Group(); const p = wp(lo), q = new THREE.Quaternion().setFromUnitVectors(up, wp(hi).sub(p).normalize()); pinTo(lo, g, p, new THREE.Euler().setFromQuaternion(q), new THREE.Vector3(.68, .78, .68)); return g; };
+  const knee = lo => { const g = new THREE.Group(); pinTo(lo, g, wp(lo).add(new THREE.Vector3(0, .08, .01)), null, new THREE.Vector3(.8, .95, .8)); return g; };
+  const dummy = () => new THREE.Group();
+  const armL = dummy(), armR = dummy(), legL = dummy(), legR = dummy();
+  armL.userData.elbow = elbow(B.LowerArmL, B.UpperArmL); armR.userData.elbow = elbow(B.LowerArmR, B.UpperArmR);
+  legL.userData.knee = knee(B.LowerLegL); legR.userData.knee = knee(B.LowerLegR);
+  // guns sit in the palms
+  const gs = .874 / HUMAN_SCALE;
+  const palm = s => wp(B['Wrist' + s]).lerp(wp(B['Middle1' + s]), .6);
+  const mount = new THREE.Group(); pinTo(B.WristR, mount, palm('R'), null, new THREE.Vector3(gs, gs, gs));
+  const mount2 = new THREE.Group(); pinTo(B.WristL, mount2, palm('L'), null, new THREE.Vector3(gs, gs, gs));
+  const gun = new THREE.Group(), gun2 = new THREE.Group(); mount.add(gun); mount2.add(gun2);
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(rig.root);
+  rig.root.scale.setScalar(HUMAN_SCALE);
+  rig.root.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+  const parts = {root, body, head: headP, armL, armR, legL, legR, gun, gun2, rig, mount, mount2};
+  if (o.armor && typeof dressArmor === 'function') dressArmor(Object.assign({}, parts, {body: bodyP}), o.armor, f);
+  // turn each gun so it points where the hero aims (measured from the aiming pose)
+  rig.play(HUMAN_ANIMS.aim); rig.mixer.update(.4); root.updateMatrixWorld(true);
+  const qr = root.getWorldQuaternion(new THREE.Quaternion());
+  for (const mt of [mount, mount2]) { const rel = qr.clone().invert().multiply(mt.getWorldQuaternion(new THREE.Quaternion())); mt.quaternion.multiply(rel.invert()); }
+  rig.mixer.stopAllAction(); rig.cur = null; rig.curName = '';
+  rigPlay(rig, 'full', HUMAN_ANIMS.menu); rig.mixer.update(.01);
+  return parts;
+}
+
+/* =========================================================
+   ZOMBIE HORDE: the same human models as the heroes, turned
+   into infected: rotting skin, dirty clothes tinted by type,
+   glowing eyes, arms-out shamble, rising out of the ground.
+   ========================================================= */
+const ZOMBIE_RIGS = {
+  walker:  {keys: ['hHoodie', 'hCasual', 'hWoman1'], s: 1.05},
+  runner:  {keys: ['hPunk', 'hWoman2', 'hCasual'], s: 1.0, run: 1},
+  spitter: {keys: ['hBusiness'], s: 1.05, glowMouth: 1},
+  brute:   {keys: ['hAdv'], s: 1.5},
+  shield:  {keys: ['hSwat'], s: 1.12, shield: 1},
+  necro:   {keys: ['hBusiness'], s: 1.12, staff: 1},
+  sniper:  {keys: ['hAdv'], s: 1.02, gun: 'ion'},
+  abom:    {keys: ['hSwat'], s: 2.6, axe: 1},
+};
+const ZOMBIE_SKIN = 0x6a7a52;
+function rigZombie(type, elite) {
+  const cfg = ZOMBIE_RIGS[type], d = ENEMIES[type]; if (!cfg || !humansReady()) return null;
+  const key = cfg.keys[Math.floor(Math.random() * cfg.keys.length)];
+  const rig = makeRig(key); if (!rig) return null;
+  rig.A = HUMAN_ANIMS; rig.human = true;
+  const C = h => new THREE.Color(h), typeC = C(d.col);
+  const skinC = C(ZOMBIE_SKIN).lerp(typeC, .12).offsetHSL(0, 0, (Math.random() - .5) * .08);
+  const eyeCol = type === 'spitter' ? 0x7dff5a : type === 'brute' || type === 'abom' ? 0xff3d3d : type === 'necro' ? 0xc77dff : 0xeaff4a;
+  const toon = c => new THREE.MeshToonMaterial({color: c, gradientMap: TOON_RAMP, emissive: C(0xffffff), emissiveIntensity: 0});
+  const skin = toon(skinC), eyes = new THREE.MeshBasicMaterial({color: eyeCol}), mats = [skin], cache = {};
+  const cloth = c => { const k = c.getHex(); if (!cache[k]) { const hsl = {}; const cc = c.clone(); cc.getHSL(hsl); cc.setHSL(hsl.h, hsl.s * .45, hsl.l * .8); const m = toon(cc.lerp(C(0x2e2a22), .4).lerp(typeC, .1)); mats.push(m); cache[k] = m; } return cache[k]; };
+  rig.root.traverse(m => {
+    if (!m.isSkinnedMesh) return;
+    const n = m.material.name, isHead = /Head/.test(m.name);
+    if (n === 'Skin' || n === 'Skin_Darker') m.material = skin;
+    else if (n === 'Eye' || n === 'Visor' || (isHead && (n === 'Brown' || n === 'Black'))) m.material = eyes;
+    else if (/Hair|Eyebrows/.test(n)) m.material = toon(m.material.color.clone().multiplyScalar(.45));
+    else m.material = cloth(m.material.color || C(0x777777));
+    m.castShadow = /Body|Legs/.test(m.name) && m.material !== eyes; m.frustumCulled = false;
+  });
+  const B = rig.bones, wp = b => b.getWorldPosition(new THREE.Vector3());
+  rig.root.updateMatrixWorld(true);
+  const palm = s => wp(B['Wrist' + s]).lerp(wp(B['Middle1' + s]), .6);
+  // gear: guns, shields, staffs and axes, aimed using the pointing pose
+  const gear = [];
+  const hold = (side, obj, sc) => { const mt = new THREE.Group(); pinTo(B['Wrist' + side], mt, palm(side), null, new THREE.Vector3(sc, sc, sc)); mt.add(obj); gear.push(mt); return mt; };
+  if (cfg.gun && typeof buildGun === 'function') hold('R', buildGun(cfg.gun), .62);
+  if (cfg.staff && ASSETS.gltf.wStaff) { const w = ASSETS.gltf.wStaff.scene.clone(true); w.rotation.x = Math.PI / 2; w.position.z = -.1; hold('R', w, .55); }
+  if (cfg.axe && ASSETS.gltf.wAxe) { const w = ASSETS.gltf.wAxe.scene.clone(true); w.rotation.x = Math.PI / 2; hold('R', w, .6); }
+  let shieldM = null;
+  if (cfg.shield && ASSETS.gltf.wShield) { const w = ASSETS.gltf.wShield.scene.clone(true); w.scale.setScalar(1.15); shieldM = hold('L', w, .75); }
+  gear.forEach(g => g.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material.map) m.material = cloth(C(0x8a8f99)); } }));
+  rig.play(HUMAN_ANIMS.aim); rig.mixer.update(.4); rig.root.updateMatrixWorld(true);
+  for (const mt of gear) { const rel = mt.getWorldQuaternion(new THREE.Quaternion()); mt.quaternion.multiply(rel.invert()); }
+  if (shieldM) shieldM.rotateY(-Math.PI / 2);
+  rig.mixer.stopAllAction(); rig.cur = null; rig.curName = '';
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(rig.root); rig.root.scale.setScalar(cfg.s);
+  // the spitter's mouth glows with acid
+  if (cfg.glowMouth) { const g = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), eyes); pinTo(B.Head, g, wp(B.Head).add(new THREE.Vector3(0, .05, .12))); }
+  const P = {root, body, legs: [], arms: [], skin, mats, rig, zombie: cfg, ph: Math.random() * TAU};
+  if (elite) { const r = new THREE.Mesh(new THREE.TorusGeometry(.75 * cfg.s, .05, 8, 32), glow(0xffb020)); r.rotation.x = Math.PI / 2; r.position.y = .08; root.add(r); P.ring = r;
+    const crown = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; const c = new THREE.Mesh(new THREE.ConeGeometry(.035, .12, 5), mat(0xffd23f, {em: .8})); c.position.set(Math.cos(a) * .12, .0, Math.sin(a) * .12); crown.add(c); }
+    pinTo(B.Head, crown, wp(B.Head).add(new THREE.Vector3(0, .3, .08))); }
+  rigPlay(rig, 'full', 'H_Idle'); rig.mixer.update(.01 + Math.random());
+  return P;
+}
+/* zombie animation: shamble with arms out, sprint, swing, rise from the ground */
+function animZombie(e, P, dt, mv) {
+  const r = P.rig, z = P.zombie, t = e.type;
+  for (let i = 1; i < P.mats.length; i++) { P.mats[i].emissive.copy(P.skin.emissive); P.mats[i].emissiveIntensity = P.skin.emissiveIntensity; }
+  const fk = Math.max(0, e.flash) / .08; P.body.scale.set(1 + fk * .1, 1 - fk * .08, 1 + fk * .1); P.body.rotation.x = -fk * .25;
+  P.body.position.y = e.spawnT > 0 ? -e.spawnT * (e.boss ? 3 : 2.4) : 0;
+  if (e.stunT > 0 || e.frozen > 0) { r.mixer.update(dt * (e.frozen > 0 ? 0 : .2)); return; }
+  let armsOut = false;
+  if (e.aimT > 0) rigPlay(r, 'full', 'H_Idle_Gun_Pointing');
+  else if (e.castT > 0) { e.castT -= dt; rigPlay(r, 'full', 'H_Interact', {speed: 1.4}); }
+  else if (e.wind > 0) rigPlay(r, 'full', z.axe || t === 'brute' || z.shield ? 'H_Sword_Slash' : t === 'spitter' ? 'H_Idle_Gun_Shoot' : (P.ph > 3 ? 'H_Punch_Left' : 'H_Punch_Right'), {speed: 1.5});
+  else if (mv > .3) {
+    if (z.run || mv > 4) rigPlay(r, 'full', 'H_Run', {speed: Math.max(.8, mv / 6)});
+    else { rigPlay(r, 'full', 'H_Walk', {speed: Math.max(.6, mv / 1.6)}); armsOut = !z.gun && !z.shield; }
+  } else rigPlay(r, 'full', z.gun ? 'H_Idle_Gun' : 'H_Idle');
+  r.mixer.update(dt);
+  const B = r.bones;
+  if (armsOut) { // reach for the heroes, head lolling
+    const tm = (G ? G.t : performance.now() / 1000);
+    B.Head.rotation.z += Math.sin(tm * 2 + P.ph) * .25; if (B.Torso) B.Torso.rotation.x += .2;
+    r.root.updateMatrixWorld(true);
+    const rq = r.root.getWorldQuaternion(ZQ.a);
+    for (const s of ['L', 'R']) {
+      const sway = Math.sin(tm * 3 + P.ph + (s === 'L' ? 0 : 1.7)) * .12;
+      ZV.t.set(s === 'L' ? .16 : -.16, -.12 + sway, 1).normalize().applyQuaternion(rq);
+      aimBone(B['UpperArm' + s], B['LowerArm' + s], ZV.t);
+      r.root.updateMatrixWorld(true);
+      ZV.t.set(s === 'L' ? .05 : -.05, -.05 - sway, 1).normalize().applyQuaternion(rq);
+      aimBone(B['LowerArm' + s], B['Wrist' + s], ZV.t);
+    }
+  }
+}
+const ZQ = {a: new THREE.Quaternion(), b: new THREE.Quaternion(), c: new THREE.Quaternion(), d: new THREE.Quaternion()};
+const ZV = {t: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3()};
+/* turns `bone` so the line to `child` points along world direction `dir` */
+function aimBone(bone, child, dir) {
+  bone.getWorldPosition(ZV.a); child.getWorldPosition(ZV.b); ZV.b.sub(ZV.a).normalize();
+  ZQ.b.setFromUnitVectors(ZV.b, dir);                       // world-space turn needed
+  bone.getWorldQuaternion(ZQ.c); ZQ.c.premultiply(ZQ.b);    // new world rotation
+  bone.parent.getWorldQuaternion(ZQ.d).invert();
+  bone.quaternion.copy(ZQ.d.multiply(ZQ.c));
+
 }

@@ -196,7 +196,7 @@ function take(key, make) {
   if (!m) { m = make(); m.userData.pk = key; FXG.add(m); }
   m.visible = true; m.scale.set(1, 1, 1); m.rotation.set(0, 0, 0); return m;
 }
-function give(m) { if (!m || !m.visible) return; m.visible = false; POOL[m.userData.pk].push(m); }
+function give(m) { if (!m || !m.visible) return; m.visible = false; if (m.userData.pk && POOL[m.userData.pk]) POOL[m.userData.pk].push(m); else if (m.parent) m.parent.remove(m); }
 const ANIMS = [];
 function anim(m, dur, fn) { ANIMS.push({m, t: 0, dur, fn}); }
 function updateAnims(dt) {
@@ -578,7 +578,7 @@ function spawnEnemy(type, o = {}) {
   P.root.position.set(x, 0, z);
   ring(x, z, .3, 1.6 * scale, elite ? 0xffb020 : d.boss ? 0xff3d81 : 0x7dff5a, .7);
   burst(x, .2, z, elite ? COL.gold : COL.goo, d.boss ? 40 : 10, 2, .8, .35, 3, 1);
-  if (d.boss) { G.boss = e; SND.roar(); shake(12); banner(d.name.toUpperCase(), '#ff3d81', 'BOSS'); }
+  if (d.boss) { G.boss = e; SND.roar(); shake(12); G.bossCamT = 2.2; banner(d.name.toUpperCase(), '#ff3d81', 'BOSS'); }
   G.enemies.push(e);
   return e;
 }
@@ -737,6 +737,9 @@ function killEnemy(e, src, exploded) {
   if (e.dead) return; e.dead = true;
   const d = e.d, tw = G.twist || {};
   if (e.laser) { FXG.remove(e.laser); e.laser = null; }
+  // multi-kill callouts
+  if (G.t - (G.mkLast || -9) < .5) G.mkN = (G.mkN || 1) + 1; else G.mkN = 1; G.mkLast = G.t;
+  if (src && !src.ai && (G.mkN === 3 || G.mkN === 5 || G.mkN === 8)) { const t3 = {3: ['TRIPLE KILL', '#ffd23f'], 5: ['MEGA KILL', '#ff8a3d'], 8: ['UNSTOPPABLE', '#ff3d81']}[G.mkN]; popText(src.x, src.z, t3[0], t3[1], 26, 3.2); tone(500 + G.mkN * 80, .25, 'square', .03, 400); if (G.mkN >= 5) G.hitStop = Math.max(G.hitStop, .06); }
   if (!rigCorpse(e)) ACTORS.remove(e.P.root);
   G.kills++; G.combo++; G.comboT = 2.2; G.bestCombo = Math.max(G.bestCombo, G.combo);
   const gooCol = d.model === 'crawler' || d.model === 'queen' ? 0xb07dff : d.model === 'drone' ? 0x52d6ff : d.model === 'overmind' ? 0xff4fa3 : 0x7dff5a;
@@ -1217,7 +1220,7 @@ function updateMenuScene(dt) {
   if (MENU.pet) { const pm = MENU.pet; pm.position.y = 2.4 + Math.sin(t * 2.5) * .15; pm.rotation.y = .4 + Math.sin(t * .8) * .3; pm.userData.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(t * 18) * .6); }
   for (const [m, ph] of [[MENU.a, 0], [MENU.b, 1.3]]) {
     animArmor(m, t + ph, dt, false);
-    if (m.rig) { if (m.rig.cur_full !== 'full:Idle') rigPlay(m.rig, 'full', 'Idle'); m.rig.mixer.update(dt); continue; }
+    if (m.rig) { const mi = (m.rig.A || KAY_ANIMS).menu; if (m.rig.cur_full !== 'full:' + mi) rigPlay(m.rig, 'full', mi); m.rig.mixer.update(dt); continue; }
     m.body.position.y = Math.sin(t * 2 + ph) * .02; m.head.rotation.y = Math.sin(t * .7 + ph) * .3;
     m.armL.rotation.x = -1.0 + Math.sin(t * 1.5 + ph) * .05; m.armR.rotation.x = -1.0 + Math.sin(t * 1.5 + ph) * .05;
   }
@@ -1245,13 +1248,15 @@ function update(dt) {
   ARENA.barrels.forEach(b => { if (b.dead && b.mesh.visible) b.mesh.visible = false; });
   // camera
   const p = G.fighters[0], fx = p.down ? (G.fighters[1].x + p.x) / 2 : p.x, fz = p.down ? (G.fighters[1].z + p.z) / 2 : p.z;
-  const lead = 1.6; const ax = fx + (p.down ? 0 : Math.cos(p.ang) * lead * (IN.aim || IN.mouse.down ? 1 : .3)), az = fz + (p.down ? 0 : Math.sin(p.ang) * lead * (IN.aim || IN.mouse.down ? 1 : .3));
+  const lead = 1.6; let ax = fx + (p.down ? 0 : Math.cos(p.ang) * lead * (IN.aim || IN.mouse.down ? 1 : .3)), az = fz + (p.down ? 0 : Math.sin(p.ang) * lead * (IN.aim || IN.mouse.down ? 1 : .3));
+  // boss intro: the camera swings over to show the boss arriving
+  let zoom = 1; if (G.bossCamT > 0 && G.boss && !G.boss.dead) { G.bossCamT -= dt; const w = Math.min(1, G.bossCamT / .4, (2.2 - G.bossCamT) / .4); ax += (G.boss.x - ax) * w; az += (G.boss.z - az) * w; zoom = 1 - .35 * w; }
   camPos.x += (ax - camPos.x) * (1 - Math.exp(-5 * dt)); camPos.z += (az - camPos.z) * (1 - Math.exp(-5 * dt));
   const cl = ARENA.half - (W / H < 1 ? 5 : 9); camPos.x = clamp(camPos.x, -cl, cl); camPos.z = clamp(camPos.z, -ARENA.half + 7, ARENA.half - (W / H < 1 ? 7 : 5));
   const k = W / H < 1 ? 1.55 : W / H < 1.4 ? 1.2 : 1;
   camShake.v *= Math.exp(-9 * dt);
   const sh = camShake.v * .04;
-  CAM.position.set(camPos.x + rnd(-sh, sh), 14.5 * k + rnd(-sh, sh), camPos.z + 12.5 * k);
+  CAM.position.set(camPos.x + rnd(-sh, sh), 14.5 * k * zoom + rnd(-sh, sh), camPos.z + 12.5 * k * zoom);
   CAM.lookAt(camPos.x, .6, camPos.z + .3);
   SUN.position.set(camPos.x + 10, 22, camPos.z + 8); SUN.target.position.set(camPos.x, 0, camPos.z);
   HEROLIGHT.position.set(fx, 5, fz + 1.5); HEROLIGHT.intensity = 60;

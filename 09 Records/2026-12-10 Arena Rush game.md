@@ -69,3 +69,39 @@ Hosa said "still hideous" and gave permission to download any free models. Chang
   - Bone Sniper: keeps its distance, shows a red aim line for 1 second, then fires a fast heavy shot. Step out of the line.
 - They appear in chapters 3 and 4 and from Endless wave 12 onward.
 - Tested: all 24 missions, Endless Hell (late waves), Boss Rush and Daily ran with no errors.
+
+## Update: v8 (same day)
+- Hit feel: enemies flinch (squash and lean back) when shot; on death they burst into bones and alien goo.
+- Multi-kill callouts: TRIPLE KILL, MEGA KILL (with a short freeze-frame) and UNSTOPPABLE for quick kill chains.
+- Boss intro: the camera swings over and zooms in on each boss as it rises, then returns to you.
+- Tested: all 24 missions, Endless Hell, Boss Rush and Daily ran with no errors.
+
+## Update: v9 (same day)
+- Rank Road: a prize for every level from 2 to 60, with a Claim all button and a new home tile.
+  - Most levels: coins. Every 5 levels: Supply Box + shards. Every 10: Elite Box (10, 20) or Mythic Box (30, 40, 50) + shards.
+  - Level 60: Champion Regalia (gold plated armour with crown, halo and star wings) + 2 Mythic Boxes. It can't drop from boxes.
+- Fixed a crash from v7: ending a battle while a Bone Sniper was aiming caused an error.
+- Tested: 54 runs (every mode twice, every pet), no errors; 40 Mythic Boxes never dropped the Champion armour.
+
+## Update: v10 (same day): human heroes
+- Hosa and Nova are now real human-proportioned 3D characters (Quaternius "Ultimate Animated Character Pack", CC0, from poly.pizza), replacing the big-headed chibi models.
+  - Skin tone, hair style, hair colour, facial hair, outfit and trim colours from the creator all still apply (the creator's hairstyles are kept: fade, twists, locs, afro, puffs, braids, buzz, bun, 360 waves).
+  - New creator option **Outfit style**: Hoodie, Jacket, Suit, Ranger (Hosa); Tank top, Dress, Punk (Nova).
+  - Heavy armour (Riot, Juggernaut, Titan, Champion, Crystal, Hazmat, Starforged) puts the hero in an armoured tactical suit in the armour's colours.
+  - Light armour now dyes the clothes in its colours (white medic, black ninja, red dragon...), so each armour is easy to tell apart.
+  - New animations: running in all directions, aiming, rolling, throwing, using abilities, going down.
+- Heroes are a bit taller than before so they're easy to spot from the battle camera.
+- Enemies are still the KayKit skeleton-aliens.
+- Model files: `assets/humans/` (8 files, about 12 MB), credits in `assets/humans/CREDITS.txt`.
+- Tested: all 24 missions, Endless Hell, Boss Rush and Daily ran with no errors; all armours checked by eye.
+
+## Update: v11 (same day): zombie horde
+- The cartoon skeleton enemies are replaced by realistic zombies built from the same human models as the heroes (8 enemy types).
+  - Rotting grey-green skin, dirty faded clothes lightly tinted by enemy type, glowing eyes (the Shieldbearer's riot visor glows).
+  - Walkers shamble with arms reaching forward and heads lolling; Runners sprint; attackers punch or swing.
+  - Shieldbearer = riot-gear zombie with a shield; Necromancer = zombie in a purple suit with a staff; Bone Sniper = zombie with a glowing alien rifle; Brute and the Abomination are big zombies.
+  - Zombies rise out of the ground when they spawn and splash green goo when they die. Mixed looks: walkers and runners pick from several bodies, so the horde isn't all clones.
+- Speed: same frame rate as before with 40 zombies on screen (shadows only on bodies and legs).
+- Crawlers, Bloaters and Drones keep their old look for now.
+- Tested: all 24 missions, Endless Hell, Boss Rush and Daily ran with no errors.
+- Leftover: `03 Areas/Arena Rush game/assets/monsters/` holds 14 unused cartoon monster downloads; safe to delete.

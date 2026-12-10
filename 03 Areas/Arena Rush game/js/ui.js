@@ -54,7 +54,7 @@ const UI = {
   s_home() {
     const ach = achClaimable(), boxes = S.boxes.supply + S.boxes.elite + S.boxes.mythic, dailyNew = S.dailyDone !== today();
     const nextM = (() => { for (let c = 0; c < CHAPTERS.length; c++) for (let m = 0; m < 6; m++) if (!S.campaign[mKey(c, m)]) return {c, m}; return null; })();
-    const TI = {'go:campaign': 'play', 'go:endless': 'skull', bossrush: 'skull', daily: 'star', 'go:loadout': 'gun', 'go:store': 'coin', 'go:boxes': 'box', 'go:skills': 'tree', 'go:heroes': 'decoy', 'go:ach': 'trophy', 'go:quests': 'star', 'go:pets': 'drone', 'go:settings': 'gear'};
+    const TI = {'go:campaign': 'play', 'go:endless': 'skull', bossrush: 'skull', daily: 'star', 'go:loadout': 'gun', 'go:store': 'coin', 'go:boxes': 'box', 'go:skills': 'tree', 'go:heroes': 'decoy', 'go:ach': 'trophy', 'go:quests': 'star', 'go:pets': 'drone', 'go:road': 'orbital', 'go:settings': 'gear'};
     const b = (a, label, sub, badge, cls = '', lock) => `<button class="tile ${cls} ${lock ? 'locked' : ''}" data-a="${a}">${badge ? `<span class="badge">${badge}</span>` : ''}<img class="ti" src="${iconURL(lock ? 'lock' : TI[a] || 'star', 48)}" alt=""><div><b>${label}</b><small>${sub}</small></div></button>`;
 
     return this.topbar() + `<div class="home">
@@ -76,6 +76,7 @@ const UI = {
         ${b('go:skills', 'Skill Tree', treeFree() ? treeFree() + ' points to spend' : 'Plan your build', treeFree() || '')}
         ${b('go:heroes', 'Heroes', 'Look & names')}
 
+        ${b('go:road', 'Rank Road', 'A prize every level', roadClaimable() || '')}
         ${b('go:pets', 'Pets', petsSave().active ? PETS[petsSave().active].name + ' Lv ' + petLevel(petsSave().active) : S.level < 3 ? 'Unlocks at level 3' : 'Get your first pet', !petsSave().active && S.level >= 3 ? 'NEW' : '')}
         ${b('go:quests', 'Daily Quests', questsToday().list.filter(q => q.claimed).length + '/3 done today', questClaimable() || '')}
         ${b('go:ach', 'Trophies', 'Achievements', ach || '')}
@@ -257,6 +258,7 @@ const UI = {
         <div class="tabs"><button class="tab ${id === 'him' ? 'on' : ''}" data-a="heroTabH" data-v="him">Him</button><button class="tab ${id === 'her' ? 'on' : ''}" data-a="heroTabH" data-v="her">Her</button></div>
         <label>Name<input id="heroName" maxlength="14" value="${esc(h.name)}"></label>
         <label>Skin tone</label>${sw('skin', SKIN_TONES, h.skin)}
+        ${typeof HUMAN_BODIES !== "undefined" ? `<label>Outfit style</label>${opts("body", HUMAN_BODY_LIST(id === "her"), Object.fromEntries(Object.entries(HUMAN_BODIES).map(([k, v]) => [k, v.name])), h.body || (id === "her" ? "tank" : "hoodie"))}` : ""}
         <label>Hair</label>${opts('hair', HAIR_STYLES, HAIR_NAMES, h.hair)}
         <label>Hair colour</label>${sw('hairCol', HAIR_COLORS, h.hairCol)}
         <label>Facial hair</label>${opts('beard', BEARDS, null, h.beard)}
@@ -264,6 +266,13 @@ const UI = {
         <label>Trim colour</label>${sw('outfit2', OUTFIT_COLORS, h.outfit2)}
         ${arg && arg.intro ? '<button class="btn main wide" data-a="doneIntro">Let\'s go!</button>' : ''}
       </div></div>`;
+  },
+  s_road() {
+    const rows = []; for (let L = 2; L <= MAX_LEVEL; L++) { const r = roadReward(L), got = roadSave()[L], ready = !got && L <= S.level;
+      rows.push(`<div class="ach road ${got ? 'done' : ''} ${r.big ? 'big' : ''} ${L > S.level ? 'locked' : ''}" ${L === Math.min(S.level + 1, MAX_LEVEL) ? 'id="roadNow"' : ''}><div class="lvl">${L}</div><img class="qi" src="${iconURL(L > S.level ? 'lock' : r.icon, 40)}" alt=""><div><b>${r.label}</b><small>${L > S.level ? 'Reach level ' + L : got ? 'Claimed' : 'Ready to claim'}</small></div><button class="btn ${ready ? 'main' : ''}" data-a="roadClaim" data-v="${L}" ${ready ? '' : 'disabled'}>${got ? 'Done' : 'Claim'}</button></div>`); }
+    const n = roadClaimable();
+    setTimeout(() => { const el = document.getElementById("roadNow"); if (el) el.scrollIntoView({block: "center"}); }, 30);
+    return this.topbar('home') + `<div class="panel scroll"><h2>Rank Road</h2><p class="bdesc">Every level you reach has a prize. Level 60 unlocks the Champion Regalia, armour you can't get anywhere else.</p>${n > 1 ? `<button class="btn main" data-a="roadAll">Claim all ${n}</button>` : ''}${rows.join('')}</div>`;
   },
   s_pets() {
     const Pv = petsSave(), PI = {sparky: 'drone', medi: 'heal', goldie: 'coin', frosty: 'cryo', blaze: 'frag'};
@@ -380,6 +389,8 @@ const UI = {
     openAll(v) { this.boxQueue = Array(S.boxes[v]).fill(v); this.runBoxes(); },
     look(v) { const [k, val] = v.split('|'); S.heroes[this.heroTab][k] = val; save(); buildMenuScene(); this.refresh(); },
     doneIntro() { S.named = true; save(); this.show('home'); },
+    roadClaim(v) { const r = claimRoad(+v); if (!r) return; SND.levelUp(); this.toast('Level ' + v + ': ' + r.label, r.big ? '#ffd23f' : '#3dfcff'); this.refresh(); },
+    roadAll() { let n = 0; for (let L = 2; L <= S.level; L++) if (claimRoad(L)) n++; if (!n) return; SND.levelUp(); this.toast(n + ' prizes claimed!', '#ffd23f'); this.refresh(); },
     petUnlock(v) { if (!unlockPet(v)) return; SND.levelUp(); this.toast(PETS[v].name + ' joined you!', hexStr(PETS[v].col)); buildMenuScene(); this.refresh(); },
     petEquip(v) { petsSave().active = v; save(); buildMenuScene(); this.refresh(); },
     petUp(v) { if (!upgradePet(v)) return; SND.levelUp(); this.toast(PETS[v].name + ' is now level ' + petLevel(v), hexStr(PETS[v].col)); this.refresh(); },
