@@ -105,3 +105,9 @@ Hosa said "still hideous" and gave permission to download any free models. Chang
 - Crawlers, Bloaters and Drones keep their old look for now.
 - Tested: all 24 missions, Endless Hell, Boss Rush and Daily ran with no errors.
 - Leftover: `03 Areas/Arena Rush game/assets/monsters/` holds 14 unused cartoon monster downloads; safe to delete.
+
+## Update: v12 (same day): crawlers, bloaters, queen, night mood
+- Skitter: a legless zombie torso dragging itself on its arms. Bloater: swollen zombie with a glowing, pulsing acid belly. Hive Queen boss: giant zombie in a dress with a purple crystal crown and circling orbs. Saucer drones and the Overmind stay alien tech.
+- Night mood in battles (new `js/mood.js`): dimmer light, flashlights on Hosa and Nova that point where they aim, thicker fog at the edges, faint drifting ground mist, lightning outdoors (Docks, Neon) and flickering power indoors (Hive, Lab), dark screen edges. Menus stay bright; turned off on Low quality.
+- Fixed: a Bloater bug that filled the screen with green haze.
+- Tested: all 24 missions, Endless Hell, Boss Rush and Daily, no errors. Not yet checked by eye after the last fix: lightning/flicker timing and the Hive Queen in a real boss fight.

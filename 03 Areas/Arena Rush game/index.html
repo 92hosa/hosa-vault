@@ -241,7 +241,7 @@ import {RenderPass} from './lib/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from './lib/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from './lib/jsm/postprocessing/OutputPass.js';
 window.THREE = Object.assign({}, T, {GLTFLoader, SkeletonUtils, EffectComposer, RenderPass, UnrealBloomPass, OutputPass});
-const files = ['data', 'data2', 'meta', 'systems', 'pets', 'models', 'armor', 'assets', 'icons', 'engine', 'combat', 'ui'];
+const files = ['data', 'data2', 'meta', 'systems', 'pets', 'models', 'armor', 'assets', 'icons', 'engine', 'mood', 'combat', 'ui'];
 for (const f of files) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
 await loadAssets(k => { document.getElementById('loadbar').style.width = Math.round(k * 100) + '%'; });
 document.getElementById('loading').remove();

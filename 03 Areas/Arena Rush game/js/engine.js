@@ -128,6 +128,7 @@ function setTheme(t) {
   SCN.background = new THREE.Color(t.sky); SCN.fog = new THREE.Fog(t.fog, 34, 80);
   HEMI.color.set(t.hemi[0]); HEMI.groundColor.set(t.hemi[1]); HEMI.intensity = t.hemiI;
   SUN.color.set(t.sun); SUN.intensity = t.sunI;
+  if (typeof moodTheme === 'function') moodTheme(t);
 }
 function flashLight(x, z, col, intensity, dur, y = 1.5) {
   let f = FLASHES[0]; for (const c of FLASHES) if (c.t <= 0) { f = c; break; }
@@ -1214,6 +1215,7 @@ function updateMenuScene(dt) {
     CAM.lookAt(side * 2, 1.3, 0);
   }
   HEROLIGHT.position.set(0, 4, 3); HEROLIGHT.intensity = 40;
+  if (typeof updateMood === 'function') updateMood(dt, false);
   if (ARENA && ARENA.anim) for (const fn of ARENA.anim) fn(dt);
 
   SUN.position.set(8, 16, 10); SUN.target.position.set(0, 0, 0);
@@ -1260,6 +1262,7 @@ function update(dt) {
   CAM.lookAt(camPos.x, .6, camPos.z + .3);
   SUN.position.set(camPos.x + 10, 22, camPos.z + 8); SUN.target.position.set(camPos.x, 0, camPos.z);
   HEROLIGHT.position.set(fx, 5, fz + 1.5); HEROLIGHT.intensity = 60;
+  if (typeof updateMood === 'function') updateMood(dt, true);
 }
 function frameFx(dt) {
   PARTS.update(dt); SMOKE.update(dt); updateAnims(dt);

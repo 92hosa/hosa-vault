@@ -399,6 +399,9 @@ const ZOMBIE_RIGS = {
   necro:   {keys: ['hBusiness'], s: 1.12, staff: 1},
   sniper:  {keys: ['hAdv'], s: 1.02, gun: 'ion'},
   abom:    {keys: ['hSwat'], s: 2.6, axe: 1},
+  crawler: {keys: ['hHoodie', 'hCasual', 'hWoman1', 'hPunk'], s: 1.0, crawl: 1},
+  bloater: {keys: ['hBusiness', 'hAdv', 'hCasual'], s: 1.12, fat: 1, glowMouth: 1},
+  queen:   {keys: ['hWoman2'], s: 2.7, queen: 1},
 };
 const ZOMBIE_SKIN = 0x6a7a52;
 function rigZombie(type, elite) {
@@ -408,7 +411,7 @@ function rigZombie(type, elite) {
   rig.A = HUMAN_ANIMS; rig.human = true;
   const C = h => new THREE.Color(h), typeC = C(d.col);
   const skinC = C(ZOMBIE_SKIN).lerp(typeC, .12).offsetHSL(0, 0, (Math.random() - .5) * .08);
-  const eyeCol = type === 'spitter' ? 0x7dff5a : type === 'brute' || type === 'abom' ? 0xff3d3d : type === 'necro' ? 0xc77dff : 0xeaff4a;
+  const eyeCol = type === 'spitter' || type === 'bloater' ? 0x7dff5a : type === 'brute' || type === 'abom' ? 0xff3d3d : type === 'necro' || type === 'queen' || type === 'crawler' ? 0xc77dff : 0xeaff4a;
   const toon = c => new THREE.MeshToonMaterial({color: c, gradientMap: TOON_RAMP, emissive: C(0xffffff), emissiveIntensity: 0});
   const skin = toon(skinC), eyes = new THREE.MeshBasicMaterial({color: eyeCol}), mats = [skin], cache = {};
   const cloth = c => { const k = c.getHex(); if (!cache[k]) { const hsl = {}; const cc = c.clone(); cc.getHSL(hsl); cc.setHSL(hsl.h, hsl.s * .45, hsl.l * .8); const m = toon(cc.lerp(C(0x2e2a22), .4).lerp(typeC, .1)); mats.push(m); cache[k] = m; } return cache[k]; };
@@ -438,9 +441,31 @@ function rigZombie(type, elite) {
   if (shieldM) shieldM.rotateY(-Math.PI / 2);
   rig.mixer.stopAllAction(); rig.cur = null; rig.curName = '';
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(rig.root); rig.root.scale.setScalar(cfg.s);
+  let belly = null;
+  // crawler: legless torso dragging itself along on its arms
+  if (cfg.crawl) {
+    rig.root.traverse(m => { if (m.isSkinnedMesh && /Legs|Feet/.test(m.name)) m.visible = false; });
+    rig.root.rotation.x = Math.PI / 2 - .12; rig.root.position.set(0, .02 * cfg.s, -1.25 * cfg.s);
+  }
+  // bloater: swollen body with a glowing, pulsing belly of acid
+  if (cfg.fat) {
+    rig.root.scale.set(cfg.s * 1.5, cfg.s * 1.04, cfg.s * 1.45);
+    belly = new THREE.Group(); const sk = new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10), skin); sk.scale.set(1.1, 1, 1); belly.add(sk);
+    const pus = new THREE.MeshBasicMaterial({color: 0xc9ff4a});
+    for (let i = 0; i < 7; i++) { const a = rnd(-1.2, 1.2), b = rnd(-.7, .7); const p = new THREE.Mesh(new THREE.SphereGeometry(rnd(.025, .05), 8, 6), pus); p.position.set(Math.sin(a) * .2, b * .18, Math.cos(a) * .19); belly.add(p); }
+    const holder = new THREE.Group(); holder.add(belly); pinTo(B.Abdomen, holder, wp(B.Abdomen).add(new THREE.Vector3(0, .02, .1)));
+  }
+  // hive queen: a giant crowned in purple crystal, orbs circling her
+  if (cfg.queen) {
+    const cm = new THREE.MeshStandardMaterial({color: 0x6a3df0, emissive: 0x8f5bff, emissiveIntensity: .9, flatShading: true});
+    const crown = new THREE.Group(); for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2.6, h = .1 + (1 - Math.abs(i / 8 - .5) * 2) * .14; const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), cm); c.scale.set(.025, h, .025); c.position.set(Math.sin(a) * .1, h * .6, Math.cos(a) * .08); crown.add(c); }
+    pinTo(B.Head, crown, wp(B.Head).add(new THREE.Vector3(0, .22, .06)));
+    belly = new THREE.Group(); for (let i = 0; i < 5; i++) { const o = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshBasicMaterial({color: 0xc77dff})); const a = i / 5 * TAU; o.position.set(Math.cos(a) * .9, 1.3, Math.sin(a) * .9); belly.add(o); }
+    root.add(belly);
+  }
   // the spitter's mouth glows with acid
   if (cfg.glowMouth) { const g = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), eyes); pinTo(B.Head, g, wp(B.Head).add(new THREE.Vector3(0, .05, .12))); }
-  const P = {root, body, legs: [], arms: [], skin, mats, rig, zombie: cfg, ph: Math.random() * TAU};
+  const P = {root, body, legs: [], arms: [], skin, mats, rig, zombie: cfg, ph: Math.random() * TAU, belly: cfg.fat ? belly : null, orbs: cfg.queen ? belly : null};
   if (elite) { const r = new THREE.Mesh(new THREE.TorusGeometry(.75 * cfg.s, .05, 8, 32), glow(0xffb020)); r.rotation.x = Math.PI / 2; r.position.y = .08; root.add(r); P.ring = r;
     const crown = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; const c = new THREE.Mesh(new THREE.ConeGeometry(.035, .12, 5), mat(0xffd23f, {em: .8})); c.position.set(Math.cos(a) * .12, .0, Math.sin(a) * .12); crown.add(c); }
     pinTo(B.Head, crown, wp(B.Head).add(new THREE.Vector3(0, .3, .08))); }
@@ -454,6 +479,8 @@ function animZombie(e, P, dt, mv) {
   const fk = Math.max(0, e.flash) / .08; P.body.scale.set(1 + fk * .1, 1 - fk * .08, 1 + fk * .1); P.body.rotation.x = -fk * .25;
   P.body.position.y = e.spawnT > 0 ? -e.spawnT * (e.boss ? 3 : 2.4) : 0;
   if (e.stunT > 0 || e.frozen > 0) { r.mixer.update(dt * (e.frozen > 0 ? 0 : .2)); return; }
+  if (P.orbs) { P.orbs.rotation.y += dt * 1.2; P.orbs.position.y = Math.sin((G ? G.t : 0) * 2) * .2; }
+  if (z.crawl) return animCrawler(e, P, dt, mv);
   let armsOut = false;
   if (e.aimT > 0) rigPlay(r, 'full', 'H_Idle_Gun_Pointing');
   else if (e.castT > 0) { e.castT -= dt; rigPlay(r, 'full', 'H_Interact', {speed: 1.4}); }
@@ -489,4 +516,21 @@ function aimBone(bone, child, dir) {
   bone.parent.getWorldQuaternion(ZQ.d).invert();
   bone.quaternion.copy(ZQ.d.multiply(ZQ.c));
 
+}
+/* crawler: arms take turns reaching forward and dragging the body */
+function animCrawler(e, P, dt, mv) {
+  const r = P.rig, B = r.bones;
+  rigPlay(r, 'full', 'H_Idle'); r.mixer.update(dt);
+  P.crawlT = (P.crawlT || 0) + dt * (e.wind > 0 ? 16 : 1.5 + mv * 1.3);
+  const bq = P.body.getWorldQuaternion(ZQ.a);
+  B.Head.rotation.x -= .7; // lift the head to look ahead
+  P.body.rotation.z = Math.sin(P.crawlT) * .12;
+  r.root.updateMatrixWorld(true);
+  for (const s of ['L', 'R']) {
+    const side = s === 'L' ? 1 : -1, c = Math.cos(P.crawlT + (s === 'L' ? 0 : Math.PI)), reach = (c + 1) / 2;
+    ZV.t.set(side * .35, -.3 - .3 * (1 - reach), 1.1 * reach - .2).normalize().applyQuaternion(bq);
+    aimBone(B['UpperArm' + s], B['LowerArm' + s], ZV.t); r.root.updateMatrixWorld(true);
+    ZV.t.set(side * .1, -.7, .6 * reach + .1).normalize().applyQuaternion(bq);
+    aimBone(B['LowerArm' + s], B['Wrist' + s], ZV.t); r.root.updateMatrixWorld(true);
+  }
 }
