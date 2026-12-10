@@ -35,3 +35,4 @@ Installed Obsidian 1.15.1 and created the Hosa vault. Claude watched 8 TikToks a
 - [ ] Claim Rent Tax Credit
 - [ ] Consider Claude skills: Grill Me / Superpowers, Humanizer, Teach, Caveman
 - [x] Obsidian Git backup to GitHub
+- Rollout started: [[Scout page - launch kit]] (handles checked; @heardit1st is taken, the other 5 looked free), [[Scout page - paid features]], [[€50 growth plan]], and [[Artist growth service]] filed (score 10.7).

@@ -3,7 +3,7 @@ type: project
 status: active
 area: Work
 due: 2026-12-24
-next_step: Pick a page name and create the TikTok account
+next_step: Post #1 (Jmacc stitch with the end card)
 created: 2026-12-10
 ---
 # Scout page (Project #1)
@@ -47,7 +47,9 @@ A TikTok page where I post small artists before they blow up, one a day. **2-wee
 Every morning at about 8:30, a Claude scheduled task re-checks the next artist and drafts that day's post into `02 Projects/Scout drafts/` (named by date). It only drafts and never posts. It uses a few vidIQ credits a day and skips the re-check when credits run low. It runs only while the Claude app is open and the laptop is awake. If it misses a morning, it runs the next time the app opens. Change it or switch it off under **Scheduled** in the Claude app sidebar.
 
 ## Next steps
-- [ ] Pick a name
-- [ ] Create the TikTok account (I do this, not Claude)
+- [x] Pick a name: **Hosa Heard It, @hosaheardit** (made 10 Dec 2026)
+- [x] Create the TikTok account
 - [ ] Post #1 from the drafts
 - [ ] Add to Home bookmarks
+- [ ] Week 2: promote the best post ([[€50 growth plan]])
+- [ ] Week 3: open paid features ([[Scout page - paid features]])

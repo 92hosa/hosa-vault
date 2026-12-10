@@ -7,6 +7,7 @@ created: 2026-12-10
 *Watch each artist's latest video first and pick the clip. Swap words so it sounds like you.*
 
 **1. @jmacc2six (~28k)**
+Clip: https://www.tiktok.com/@jmacc2six/video/7717412583354993933 ("I tried 🥀", posted 9 Dec, 40k views and 1.4k saves in 18h)
 On screen: "28k followers. The comments are begging him to drop this."
 Caption: florida artist @jmacc2six making his own lane 🥷🏾 go follow before he blows #undergroundrap #newmusic #smallartist
 
