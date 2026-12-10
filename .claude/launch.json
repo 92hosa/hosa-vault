@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "arena-rush",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\dylan\\AppData\\Local\\Temp\\claude\\s\\788559460217\\scratchpad\\serve.ps1", "-Root", "C:\\Users\\dylan\\Documents\\Hosa Vault\\03 Areas\\Arena Rush game", "-Port", "8765"],
+      "port": 8765
+    }
+  ]
+}
