@@ -14,6 +14,7 @@ Dylan wants a "Jarvis"-style command center for his vault: animated, futuristic,
 - **TV remote panel:** launch apps on the TV over Wi-Fi (details below).
 
 ## TV facts (found 2026-12-11)
+- (Update: Dylan's own TV is the bedroom UE46F5500 at 192.168.1.1. The S95B is another TV on the Wi-Fi.)
 - Samsung **S95B 55" QD-OLED (2022)**, Tizen, IP `192.168.1.2` (may change; scan ports 8001/8002 to find it).
 - Device info: `GET http://192.168.1.2:8001/api/v2/`
 - App status: `GET http://192.168.1.2:8001/api/v2/applications/<id>`. Launch with `POST` to the same URL (not tested yet). Keys and more need `wss://IP:8002` with a token, and the TV asks "Allow?" on screen the first time.

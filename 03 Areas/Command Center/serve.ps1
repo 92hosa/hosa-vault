@@ -6,8 +6,8 @@ $Here  = $PSScriptRoot
 $Vault = (Resolve-Path (Join-Path $Here '..\..')).Path
 $CfgFile = Join-Path $Here 'tv.json'
 
-# ---------- TV config ----------
-$Cfg = [pscustomobject]@{ ip = '192.168.1.2'; token = ''; mac = ''; name = ''; spotify_client_id = '' }
+# ---------- Config (tv.json) ----------
+$Cfg = [pscustomobject]@{ bed_ip = '192.168.1.1'; spotify_client_id = '' }
 if (Test-Path $CfgFile) {
   $saved = Get-Content $CfgFile -Raw | ConvertFrom-Json
   foreach ($p in $saved.PSObject.Properties) { $Cfg | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force }
@@ -119,90 +119,54 @@ function Build-Data {
   }
 }
 
-# ---------- TV ----------
-function Get-TvInfo {
-  $r = Invoke-RestMethod -Uri "http://$($Cfg.ip):8001/api/v2/" -TimeoutSec 3
-  if ($r.device.wifiMac -and $r.device.wifiMac -ne $Cfg.mac) { $Cfg.mac = $r.device.wifiMac; $Cfg.name = $r.device.name; Save-Cfg }
-  return $r
+# ---------- Bed room TV (Samsung UE46F5500, 2013): old remote protocol on port 55000 ----------
+if (-not $Cfg.PSObject.Properties['bed_ip']) { $Cfg | Add-Member bed_ip '192.168.1.1' }
+function Ser-Raw([byte[]]$b) { return , ([byte[]](@([byte]($b.Length -band 0xFF), [byte]0) + $b)) }
+function Ser-B64([string]$t) { return , (Ser-Raw ([Text.Encoding]::ASCII.GetBytes([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t))))) }
+function Read-N($s, [int]$n) {
+  $buf = New-Object byte[] $n; $o = 0
+  while ($o -lt $n) { $r = $s.Read($buf, $o, $n - $o); if ($r -le 0) { throw 'TV closed the connection' }; $o += $r }
+  return , $buf
 }
-
-function Find-Tv {
-  $subnet = $Cfg.ip -replace '\.\d+$', ''
-  $probes = @()
-  foreach ($n in 1..254) {
-    $tc = New-Object Net.Sockets.TcpClient
-    $probes += , @("$subnet.$n", $tc, $tc.ConnectAsync("$subnet.$n", 8001))
-  }
-  Start-Sleep -Milliseconds 1500
-  $open = @($probes | Where-Object { $_[2].Status -eq 'RanToCompletion' } | ForEach-Object { $_[0] })
-  foreach ($p in $probes) { try { $p[1].Close() } catch {} }
-  foreach ($ip in $open) {
-    try {
-      $r = Invoke-RestMethod -Uri "http://${ip}:8001/api/v2/" -TimeoutSec 2
-      if ($r.device) { $Cfg.ip = $ip; Save-Cfg; return $ip }
-    } catch {}
-  }
-  return $null
+function Read-Legacy($s) {
+  $h = Read-N $s 3; $nl = $h[1] + 256 * $h[2]; if ($nl) { [void](Read-N $s $nl) }
+  $l = Read-N $s 2; $rl = $l[0] + 256 * $l[1]
+  if ($rl) { return , (Read-N $s $rl) } else { return , ([byte[]]@()) }
 }
-
-# Opens the secure remote channel, sends messages, closes. First time the TV asks "Allow?".
-function Invoke-TvWs([string[]]$payloads) {
-  $name = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('Hosa Command Center'))
-  $url = "wss://$($Cfg.ip):8002/api/v2/channels/samsung.remote.control?name=$name"
-  if ($Cfg.token) { $url += "&token=$($Cfg.token)" }
-  $ws = New-Object System.Net.WebSockets.ClientWebSocket
-  $ct = [Threading.CancellationToken]::None
+function Send-LegacyKey([string]$key) {
+  $tc = New-Object Net.Sockets.TcpClient
+  $ar = $tc.BeginConnect($Cfg.bed_ip, 55000, $null, $null)
+  if (-not $ar.AsyncWaitHandle.WaitOne(3000)) { $tc.Close(); throw 'Bed room TV is off or not on Wi-Fi' }
+  $tc.EndConnect($ar)
   try {
-    [void]$ws.ConnectAsync([Uri]$url, $ct).Wait(5000)
-    if ($ws.State -ne 'Open') { throw 'TV did not answer on port 8002 (is it on?)' }
-    $buf = New-Object byte[] 32768
-    $deadline = (Get-Date).AddSeconds(30)
+    $tc.ReceiveTimeout = 30000
+    $s = $tc.GetStream()
+    $myIp = Get-LanIp
+    $payload = [byte[]](@([byte]0x64, [byte]0) + (Ser-B64 $myIp) + (Ser-B64 'hosa-command-center') + (Ser-B64 'Hosa Command Center'))
+    $pkt = [byte[]](@([byte]0, [byte]0, [byte]0) + (Ser-Raw $payload))
+    $s.Write($pkt, 0, $pkt.Length)
     $ok = $false
-    while (-not $ok -and (Get-Date) -lt $deadline) {
-      $t = $ws.ReceiveAsync([ArraySegment[byte]]::new($buf), $ct)
-      if (-not $t.Wait(30000)) { break }
-      $msg = [Text.Encoding]::UTF8.GetString($buf, 0, $t.Result.Count)
-      try { $j = $msg | ConvertFrom-Json } catch { continue }
-      if ($j.event -eq 'ms.channel.connect') {
-        $ok = $true
-        if ($j.data.token -and "$($j.data.token)" -ne $Cfg.token) { $Cfg.token = "$($j.data.token)"; Save-Cfg }
-      } elseif ($j.event -eq 'ms.channel.unauthorized') { throw 'TV said no. Press Allow on the TV and try again.' }
+    for ($i = 0; $i -lt 5 -and -not $ok; $i++) {
+      $r = Read-Legacy $s
+      if ($r.Length -ge 3 -and $r[0] -eq 0x64 -and $r[2] -eq 1) { $ok = $true }
+      elseif ($r.Length -ge 3 -and $r[0] -eq 0x64 -and $r[2] -eq 0) { throw 'TV said no. Allow "Hosa Command Center" in the TV menu (Network > AllShare Settings).' }
+      elseif ($r.Length -ge 1 -and $r[0] -eq 0x65) { throw 'No answer on the TV: press Allow when it asks, then try again.' }
+      # 0x0a = TV is showing the Allow popup: keep waiting
     }
-    if (-not $ok) { throw 'No answer from TV. Check the TV screen for an Allow prompt.' }
-    foreach ($p in $payloads) {
-      $b = [Text.Encoding]::UTF8.GetBytes($p)
-      [void]$ws.SendAsync([ArraySegment[byte]]::new($b), 'Text', $true, $ct).Wait(3000)
-      Start-Sleep -Milliseconds 120
-    }
-    Start-Sleep -Milliseconds 200
-    try { [void]$ws.CloseAsync('NormalClosure', 'bye', $ct).Wait(1500) } catch {}
-  } finally { $ws.Dispose() }
+    if (-not $ok) { throw 'Press Allow on the TV, then try again.' }
+    $kp = [byte[]](@([byte]0, [byte]0, [byte]0) + (Ser-B64 $key))
+    $pkt = [byte[]](@([byte]0, [byte]0, [byte]0) + (Ser-Raw $kp))
+    $s.Write($pkt, 0, $pkt.Length)
+    try { $tc.ReceiveTimeout = 1500; [void](Read-Legacy $s) } catch {}
+  } finally { $tc.Close() }
 }
-
-function Send-TvKey([string]$key) {
-  $p = @{ method = 'ms.remote.control'; params = @{ Cmd = 'Click'; DataOfCmd = $key; Option = 'false'; TypeOfRemote = 'SendRemoteKey' } } | ConvertTo-Json -Compress -Depth 4
-  Invoke-TvWs @($p)
-}
-
-function Start-TvApp([string]$id) {
+function Test-BedTv {
+  $tc = New-Object Net.Sockets.TcpClient
   try {
-    Invoke-WebRequest -Method Post -Uri "http://$($Cfg.ip):8001/api/v2/applications/$id" -UseBasicParsing -TimeoutSec 5 | Out-Null
-    return 'rest'
-  } catch {
-    $p = @{ method = 'ms.channel.emit'; params = @{ event = 'ed.apps.launch'; to = 'host'; data = @{ appId = $id; action_type = 'DEEP_LINK' } } } | ConvertTo-Json -Compress -Depth 5
-    Invoke-TvWs @($p)
-    return 'ws'
-  }
-}
-
-function Send-Wake {
-  if (-not $Cfg.mac) { throw 'TV MAC not known yet. Turn the TV on once while this page is open.' }
-  $mac = $Cfg.mac -split '[:-]' | ForEach-Object { [Convert]::ToByte($_, 16) }
-  $pkt = [byte[]]((, 0xFF * 6) + ($mac * 16))
-  $u = New-Object Net.Sockets.UdpClient
-  $u.EnableBroadcast = $true
-  [void]$u.Send($pkt, $pkt.Length, '255.255.255.255', 9)
-  $u.Close()
+    $ar = $tc.BeginConnect($Cfg.bed_ip, 7676, $null, $null)
+    if (-not $ar.AsyncWaitHandle.WaitOne(2500)) { return $false }
+    $tc.EndConnect($ar); return $true
+  } catch { return $false } finally { $tc.Close() }
 }
 
 # ---------- HTTP (plain TCP so the phone can reach it over Wi-Fi) ----------
@@ -225,19 +189,23 @@ function Invoke-Route([string]$method, [string]$path, [bool]$local) {
     '^data\.json$'       { return @(200, $JT, (Json-Bytes (Build-Data))) }
     '^config$'           { return @(200, $JT, (Json-Bytes @{ spotify_client_id = $Cfg.spotify_client_id; phone = "http://$(Get-LanIp):$Port/remote" })) }
     '^wallpaper\.jpg$'   { return @(200, 'image/jpeg', [IO.File]::ReadAllBytes((Join-Path $Vault '07 Reference\Images\Hosa Galaxy wallpaper.jpg'))) }
+    '^wallpapers$' {
+      $wd = Join-Path $Here 'Wallpapers'
+      $list = @(Get-ChildItem -LiteralPath $wd -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(jpe?g|png|webp|gif)$' } | ForEach-Object { 'wp/' + [Uri]::EscapeDataString($_.Name) })
+      return @(200, $JT, (Json-Bytes @{ files = $list }))
+    }
+    '^wp/(.+)$' {
+      $f = Join-Path (Join-Path $Here 'Wallpapers') ([IO.Path]::GetFileName($Matches[1]))
+      if (Test-Path -LiteralPath $f) {
+        $ext = [IO.Path]::GetExtension($f).ToLower().TrimStart('.'); if ($ext -eq 'jpg') { $ext = 'jpeg' }
+        return @(200, "image/$ext", [IO.File]::ReadAllBytes($f))
+      }
+    }
     '^tv/info$' {
-      $r = Get-TvInfo
-      return @(200, $JT, (Json-Bytes @{ ok = $true; ip = $Cfg.ip; name = $r.device.name; model = $r.device.modelName; power = $r.device.PowerState; paired = [bool]$Cfg.token; phone = "http://$(Get-LanIp):$Port/remote" }))
+      $on = Test-BedTv
+      return @(200, $JT, (Json-Bytes @{ ok = $on; name = 'Bed room'; power = $(if ($on) { 'on' } else { 'off' }); paired = $true; msg = $(if ($on) { 'Bed room TV is on' } else { 'Bed room TV is off' }) }))
     }
-    '^tv/scan$' {
-      $ip = Find-Tv
-      if ($ip) { return @(200, $JT, (Json-Bytes @{ ok = $true; ip = $ip; msg = "Found TV at $ip" })) }
-      return @(200, $JT, (Json-Bytes @{ ok = $false; msg = 'No TV found. Is it on and on the same Wi-Fi?' }))
-    }
-    '^tv/pair$'                  { Invoke-TvWs @(); return @(200, $JT, (Json-Bytes @{ ok = $true; msg = 'Paired' })) }
-    '^tv/key/(KEY_[A-Z0-9_]+)$'  { $k = $Matches[1]; Send-TvKey $k; return @(200, $JT, (Json-Bytes @{ ok = $true; msg = $k })) }
-    '^tv/launch/([\w.]+)$'       { $how = Start-TvApp $Matches[1]; return @(200, $JT, (Json-Bytes @{ ok = $true; msg = "Launched ($how)" })) }
-    '^tv/wake$'                  { Send-Wake; return @(200, $JT, (Json-Bytes @{ ok = $true; msg = 'Wake signal sent' })) }
+    '^tv/key/(KEY_[A-Z0-9_]+)$' { $k = $Matches[1]; Send-LegacyKey $k; return @(200, $JT, (Json-Bytes @{ ok = $true; msg = $k })) }
   }
   return @(404, 'text/plain', [Text.Encoding]::ASCII.GetBytes('not found'))
 }

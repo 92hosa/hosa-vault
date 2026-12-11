@@ -24,3 +24,6 @@ updated: 2026-12-10
 - When Dylan is burnt out, give one clear pick and do the work, don't hand him choices. (2026-12-11)
 - Dylan wants his Obsidian to look cool: purple anime space theme ("Hosa Galaxy" snippet). (2026-12-11)
 - Records are automatic: Claude saves or updates a short record per topic when a task is done, without asking. Dylan doesn't want to say "save a record". (2026-12-11)
+- Dylan has two Samsung TVs on the Wi-Fi: his bedroom TV "[TV] Bed room" (UE46F5500, 2013, IP 192.168.1.1, old port-55000 remote) and an S95B at 192.168.1.2. The bedroom one is his. (2026-12-11)
+- TV remote: only Dylan's bedroom TV (UE46F5500). He doesn't want the S95B in the remote at all. (2026-12-11)
+- Dylan's style: loves Jhené Aiko, Y2K (chrome, butterflies, sunset pastels) and anime vibes. Use this for anything made for him personally. (2026-12-11)

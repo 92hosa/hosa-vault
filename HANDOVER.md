@@ -56,7 +56,7 @@ Arena Rush is now priority 1. Hosa HD is a real 3D model in the game (TRELLIS on
 Open the **Claude desktop app → Code tab → choose the folder `Documents\Hosa Vault`** and say: *"Read HANDOVER.md and CLAUDE.md, then carry on."* Pro includes Claude Code. Usage limits are shared with chat.
 
 ## Status update (11 Dec 2026, Command Center)
-- **Hosa Command Center** built: `03 Areas/Command Center/` (how-to: `Command Center.md`, record: `09 Records/2026-12-11 Hosa Command Center.md`). 3D vault galaxy + HUD + Spotify + TV remote at `http://127.0.0.1:8777`, inside Obsidian via Custom Frames (rocket icon). Phone remote: `http://192.168.1.8:8777/remote`.
+- **Hosa Command Center** built: `03 Areas/Command Center/` (how-to: `Command Center.md`, record: `09 Records/2026-12-11 Hosa Command Center.md`). 3D vault galaxy + HUD + Spotify + bedroom TV remote at `http://127.0.0.1:8777`, inside Obsidian via Custom Frames (rocket icon). Phone remote: `http://192.168.1.8:8777/remote`.
 - Server starts hidden with Windows (`keep-alive.ps1` restarts it; log `server.log`). If the Obsidian tab is white, press the frame's reload button.
 - Spotify developer app "Hosa Command Center" made (Client ID in `tv.json`, no secret). Dylan still clicks CONNECT SPOTIFY once.
 - Open follow-ups: see the record's Follow-ups list (TV Allow prompt, phone home screen, Crunchyroll/TikTok/Prime app IDs).
