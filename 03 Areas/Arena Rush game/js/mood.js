@@ -36,7 +36,7 @@ function updateMood(dt, battle) {
   if (!MOOD.ready) moodInit(); if (!MOOD.ready || !MOOD.theme) return;
   const t = MOOD.theme, on = battle && G && S.settings.quality !== 'low', indoor = t === THEMES.hive || t === THEMES.lab;
   if (MOOD.battle !== on) { MOOD.battle = on; MOOD.vig.style.display = on ? 'block' : 'none'; MOOD.mist.forEach(m => m.visible = on); if (!on) MOOD.spots.forEach(s => s.intensity = 0); }
-  if (!on) { HEMI.intensity = t.hemiI; SUN.intensity = t.sunI; if (SCN.fog) { SCN.fog.near = 34; SCN.fog.far = 80; } return; }
+  if (!on) { HEROLIGHT.distance = 16; HEMI.intensity = t.hemiI; SUN.intensity = t.sunI; if (SCN.fog) { SCN.fog.near = 34; SCN.fog.far = 80; } return; }
   // night: lightning flashes outside, power flickers inside
   MOOD.nextFx -= dt;
   if (MOOD.nextFx <= 0) { MOOD.nextFx = rnd(11, 24); if (indoor) MOOD.flick = rnd(.6, 1.2); else { MOOD.flash = 1; MOOD.flash2 = .22; } }
@@ -44,12 +44,13 @@ function updateMood(dt, battle) {
   if (MOOD.flash > 0) { MOOD.flash -= dt * 2.2; if (MOOD.flash2 > 0) { MOOD.flash2 -= dt; if (MOOD.flash2 <= 0) MOOD.flash = Math.max(MOOD.flash, .8); } }
   if (MOOD.flick > 0) { MOOD.flick -= dt; k = Math.random() < .5 ? .25 : 1; }
   const fl = Math.max(0, MOOD.flash);
-  HEMI.intensity = t.hemiI * .55 * k + fl * 3.5; SUN.intensity = t.sunI * .5 * k + fl * 2;
-  if (SCN.fog) { SCN.fog.near = 24; SCN.fog.far = 58; }
-  HEROLIGHT.intensity = 38;
+  HEMI.intensity = t.hemiI * .9 * k + fl * 3.5; SUN.intensity = t.sunI * .85 * k + fl * 2;
+  if (SCN.fog) { SCN.fog.near = 30; SCN.fog.far = 72; }
+  // hang the hero light higher so giant bosses don't walk into it and glare white
+  HEROLIGHT.position.y = 9.5; HEROLIGHT.distance = 26; HEROLIGHT.intensity = 120;
   // flashlights follow each hero's aim
   G.fighters.forEach((f, i) => { const s = MOOD.spots[i]; if (!s) return;
-    s.intensity = f.down ? 0 : 160 * (k < 1 ? .7 : 1); s.position.set(f.x, 2.3, f.z);
+    s.intensity = f.down ? 0 : 120 * (k < 1 ? .7 : 1); s.position.set(f.x, 2.3, f.z);
     s.target.position.set(f.x + Math.cos(f.ang) * 9, 0, f.z + Math.sin(f.ang) * 9); });
   // mist drifts and wraps around the camera
   for (const m of MOOD.mist) { m.position.x += m.userData.v * dt; m.rotation.y += m.userData.v * .02 * dt;

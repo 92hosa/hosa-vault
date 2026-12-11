@@ -100,6 +100,9 @@ const ENEMIES = {
   shield:  {name: 'Shieldbearer', hp: 95, spd: 2.3, dmg: 16, r: .7, coin: 9, xp: 7, model: 'shield', col: 0x6f8fb0, block: 1},
   necro:   {name: 'Necromancer', hp: 70, spd: 2, dmg: 9, r: .55, coin: 12, xp: 9, model: 'necro', col: 0xa36bff, ranged: 1, summon: 1},
   sniper:  {name: 'Bone Sniper', hp: 40, spd: 2.7, dmg: 24, r: .5, coin: 8, xp: 6, model: 'sniper', col: 0xe0c070, ranged: 1, snipe: 1},
+  xeno:    {name: 'Xeno Stalker', hp: 42, spd: 5.2, dmg: 12, r: .55, coin: 5, xp: 4, model: 'xeno', col: 0x3dfcff, lean: 1},
+  xgun:    {name: 'Xeno Gunner',  hp: 50, spd: 2.6, dmg: 12, r: .6,  coin: 7, xp: 6, model: 'xgun', col: 0xc77dff, ranged: 1},
+  sentry:  {name: 'Sentry Drone', hp: 38, spd: 3.6, dmg: 10, r: .6,  coin: 7, xp: 6, model: 'sentry', col: 0xff4fa3, ranged: 1, fly: 1},
   brute:   {name: 'Brute',    hp: 200,  spd: 2.1, dmg: 25, r: 1.1, coin: 14,  xp: 12,  model: 'brute',   col: 0x8a5a9a},
   abom:    {name: 'The Abomination', hp: 2600, spd: 2.3, dmg: 30, r: 2.2, coin: 220, xp: 150, model: 'abom',  col: 0x7d9a4f, boss: 1},
   queen:   {name: 'Hive Queen',      hp: 3800, spd: 2.6, dmg: 30, r: 2.2, coin: 300, xp: 220, model: 'queen', col: 0x6a3df0, boss: 1},
@@ -199,3 +202,11 @@ const HERO_KITS = {
   him: {ult: 'Overdrive', ultDesc: 'Double fire rate and +30% damage for 6 seconds.'},
   her: {ult: 'Orbital Strike', ultDesc: 'Calls down 6 huge explosions around her.'},
 };
+
+/* the invasion spreads: aliens join the later chapters */
+CHAPTERS.forEach((ch, c) => ch.missions.forEach(md => {
+  if (!md.pool) return;
+  if (c >= 1) md.pool.push('xeno');
+  if (c >= 1 && md.type !== 'boss') md.pool.push('xgun');
+  if (c >= 2) md.pool.push('sentry');
+}));

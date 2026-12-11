@@ -1,3 +1,6 @@
 Human characters: "Ultimate Animated Character Pack" by Quaternius (quaternius.com)
 License: CC0 1.0 (public domain). Downloaded from poly.pizza.
 Files: hoodie, casual, business, adventurer, swat, woman1, woman2, punk
+
+hosa.glb: built by tools/build_hosa.py from casual.glb (Quaternius, CC0) with added gear. Same licence (CC0).
+hosa_hd.glb: made by Dylan's own reference image -> TRELLIS (Microsoft, MIT licence, free Hugging Face demo) -> rigged by tools/rig_raw.py onto the casual.glb skeleton and animations (Quaternius, CC0).

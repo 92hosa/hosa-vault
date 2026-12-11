@@ -1,6 +1,6 @@
 // Saves the whole game on the phone so it works with no internet.
 // Bump the version number whenever the game files change.
-const CACHE = 'arena-rush-v16';
+const CACHE = 'arena-rush-v25';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png',
   './lib/three.module.js', './lib/jsm/loaders/GLTFLoader.js', './lib/jsm/utils/BufferGeometryUtils.js', './lib/jsm/utils/SkeletonUtils.js', './js/assets.js', './js/systems.js', './js/pets.js', './lib/jsm/postprocessing/EffectComposer.js', './lib/jsm/postprocessing/RenderPass.js', './lib/jsm/postprocessing/UnrealBloomPass.js', './lib/jsm/postprocessing/OutputPass.js', './lib/jsm/postprocessing/ShaderPass.js', './lib/jsm/postprocessing/MaskPass.js', './lib/jsm/postprocessing/Pass.js', './lib/jsm/shaders/CopyShader.js', './lib/jsm/shaders/LuminosityHighPassShader.js', './lib/jsm/shaders/OutputShader.js', './assets/chars/Skeleton_Axe.gltf', './assets/chars/Skeleton_Axe.bin', './assets/chars/Skeleton_Blade.gltf', './assets/chars/Skeleton_Blade.bin', './assets/chars/Skeleton_Staff.gltf', './assets/chars/Skeleton_Staff.bin', './assets/chars/Skeleton_Shield_Small_A.gltf', './assets/chars/Skeleton_Shield_Small_A.bin', './assets/chars/skeleton_texture.png', ./assets/chars/Barbarian.glb
 ./assets/chars/Knight.glb
@@ -8,8 +8,34 @@ const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './ico
 ./assets/chars/Skeleton_Mage.glb
 ./assets/chars/Skeleton_Minion.glb
 ./assets/chars/Skeleton_Rogue.glb
+./assets/props/bags.glb
+./assets/props/barrierLarge.glb
+./assets/props/barrierTrash.glb
+./assets/props/cone.glb
+./assets/props/container.glb
+./assets/props/containerGreen.glb
+./assets/props/containerRed.glb
+./assets/props/debris.glb
+./assets/props/dumpster.glb
+./assets/props/fence.glb
+./assets/props/metalFence.glb
+./assets/props/pallet.glb
+./assets/props/pickup.glb
+./assets/props/policecar.glb
+./assets/props/policecar2.glb
+./assets/props/sackTrench.glb
+./assets/props/streetLight.glb
+./assets/props/streetLight2.glb
+./assets/props/tires.glb
+./assets/props/trashBags.glb
+./assets/props/trashOpen.glb
+./assets/aliens/alienA.glb
+./assets/aliens/alienB.glb
+./assets/aliens/flyer.glb
 ./assets/humans/hoodie.glb
 ./assets/humans/casual.glb
+./assets/humans/hosa.glb
+./assets/humans/hosa_hd.glb
 ./assets/humans/business.glb
 ./assets/humans/adventurer.glb
 ./assets/humans/swat.glb

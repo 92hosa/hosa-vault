@@ -13,8 +13,8 @@ New idea? Make a note in **06 Ideas** (it fills in automatically), score it 1–
 ### 📅 Schedule it
 ![[Ideas.base#Schedule it]]
 
-## 🚀 Active projects
-![[Projects.base#Active]]
+## 🚀 Projects by priority
+![[Projects.base#Priority list]]
 
 ## 🕒 Recently changed
 ```dataview

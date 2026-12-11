@@ -15,3 +15,7 @@ updated: 2026-12-10
 - In games, Hosa prefers icons over text labels on buttons, and likes build choices: loadout limits, skill trees with more skills than points, respecs, saved presets.
 - Hosa gave standing permission (2026-12-10) to download any free models for the Arena Rush game. He wants real 3D models, not hand-built shapes, and wants Claude to keep improving the game in rounds.
 - Arena Rush: Dylan wants characters that look human (real proportions), not big-headed chibi models. (2026-12-10)
+- Arena Rush: Dylan wants big visible jumps each round (new models, new maps), not small polish fixes. Do fewer checks, ship bigger changes. (2026-12-10)
+- Usage: no screenshots unless Dylan asks. Keep chats short and focused (one job per chat), minimize tool calls and checks. (2026-12-11)
+- Dylan wants solutions, not reasons it can't be done: when something is blocked, find a free workaround and only stop for steps only he can do (accounts, passwords). (2026-12-11)
+- Projects: Dylan likes projects he can pick up and drop, ranked with a `priority` number (1 = main). Hobby work like Arena Rush gets a project too, at a lower priority. (2026-12-11)

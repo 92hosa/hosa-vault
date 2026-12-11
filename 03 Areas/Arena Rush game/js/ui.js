@@ -99,8 +99,24 @@ const UI = {
     const chests = STAR_CHESTS.map((n, i) => { const k = mKey(c, 'chest' + i), got = S.chests[k], ready = stars >= n && !got; return `<button class="chest ${got ? 'got' : ready ? 'ready' : ''}" data-a="chest" data-v="${i}" ${ready ? '' : 'disabled'}>${IC.star} ${n}<small>${got ? 'Claimed' : i === 2 ? 'Mythic Box' : 'Elite Box'}</small></button>`; }).join('');
     return this.topbar('home') + `<div class="panel scroll"><h2>Campaign</h2><div class="tabs">${tabs}</div>
       <div class="chests"><span>Chapter stars: <b>${stars}/18</b></span>${chests}</div>
+      ${this.worldMap(c)}
       <p class="small">Stars: 1 for finishing, 1 for ending above half health, 1 if your partner never goes down. Your power ${IC.cp} ${cp}.</p>
       ${ms}</div>`;
+  },
+  /* illustrated chapter map: a glowing route through the six missions */
+  worldMap(c) {
+    const ch = CHAPTERS[c], th = {docks: ['#0b2a3a', '#1f5a6a', '#ffb020', 'DUBLIN DOCKS'], neon: ['#1a0b2e', '#4a1a6a', '#ff4fd8', 'NEON DISTRICT'], hive: ['#10240e', '#2f5a1f', '#9dff5a', 'THE HIVE'], lab: ['#0a1a2a', '#1a3f5a', '#3dfcff', 'BLACK LAB']}[ch.theme] || ['#121831', '#2a3a6a', '#ffd23f', ''];
+    const P = [[10, 78], [28, 52], [46, 72], [62, 40], [78, 62], [90, 24]];
+    const path = 'M' + P.map(p => p.join(' ')).join(' L');
+    let done = -1; ch.missions.forEach((md, m) => { if (S.campaign[mKey(c, m)]) done = m; });
+    const nodes = ch.missions.map((md, m) => {
+      const lock = !missionUnlocked(c, m), st = S.campaign[mKey(c, m)] || 0, boss = md.type === 'boss', cur = !lock && !st;
+      return `<button class="mnode ${lock ? 'locked' : ''} ${boss ? 'boss' : ''} ${cur ? 'cur' : ''}" style="left:${P[m][0]}%;top:${P[m][1]}%" data-a="mission" data-v="${m}" ${lock ? 'disabled' : ''} title="${esc(md.name)}">
+        <span class="nn">${boss ? '☠' : c + 1 + '-' + (m + 1)}</span><span class="ns">${[1, 2, 3].map(i => i <= st ? '★' : '☆').join('')}</span><span class="nl">${esc(md.name)}</span></button>`;
+    }).join('');
+    const prog = done >= 0 ? 'M' + P.slice(0, done + 2).map(p => p.join(' ')).join(' L') : '';
+    return `<div class="wmap" style="--a:${th[0]};--b:${th[1]};--g:${th[2]}"><div class="wmt">${th[3]}</div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" class="route"/>${prog ? `<path d="${prog}" class="route done"/>` : ''}</svg>${nodes}</div>`;
   },
   s_endless() {
     const cp = totalCP();
@@ -119,6 +135,10 @@ const UI = {
     return `<div class="stats"><div><small>HEALTH</small><b>${Math.round(st.hp)}</b></div><div><small>DPS</small><b>${fmt(dps)}</b></div><div><small>ARMOUR</small><b>${Math.round(st.def * 100)}%</b></div><div><small>SPEED</small><b>${Math.round(st.spd * 100)}%</b></div><div><small>CRIT</small><b>${Math.round(st.crit * 100)}%</b></div><div><small>POWER</small><b>${heroCP(id)}</b></div></div>`;
   },
   itemDesc(id) {
+    const b = this.itemDesc0(id), lv = (S.itemLv && S.itemLv[id]) || 0, pk = typeof perkText === 'function' ? perkText(id) : '';
+    return b + (lv ? ' · <b style="color:#ffd23f">FUSED +' + lv + '</b>' : '') + (pk ? '<br><span style="color:#7dffb0">✦ ' + pk + '</span>' : '');
+  },
+  itemDesc0(id) {
     const d = itemDef(id); if (!d) return '';
     if (d.desc && !ARMORS[id]) return d.desc;
     const a = []; if (d.hp) a.push('+' + d.hp + ' HP'); if (d.def) a.push((d.def > 0 ? '+' : '') + Math.round(d.def * 100) + '% armour'); if (d.spd) a.push((d.spd > 0 ? '+' : '') + Math.round(d.spd * 100) + '% speed'); if (d.regen) a.push('+' + d.regen + ' HP/s'); if (d.coin) a.push('+' + Math.round(d.coin * 100) + '% coins');
@@ -138,7 +158,7 @@ const UI = {
       if (p === 'weapon' || p === 'secondary') {
         title = p === 'weapon' ? 'Primary gun' : 'Secondary gun (swap in battle)';
         if (p === 'secondary') rows += `<div class="prow"><div><b>No secondary</b></div><button class="btn sm" data-a="equipW" data-v="">Remove</button></div>`;
-        rows += Object.keys(S.weapons).map(k => row((p === 'weapon' ? h.weapon : h.secondary) === k, 'gun', hexStr(WEAPONS[k].col), WEAPONS[k].name, 'Lv ' + S.weapons[k] + ' · <span class="mstar">' + masteryStars(k) + '</span>', WEAPONS[k].desc + ' · Mastery: ' + MASTERY_NAMES[masteryRank(k)] + (masteryNext(k) ? ' (' + masteryKills(k) + '/' + masteryNext(k) + ' kills)' : ' (max, golden gun)'), 'equipW', k)).join('');
+        rows += Object.keys(S.weapons).map(k => row((p === 'weapon' ? h.weapon : h.secondary) === k, 'gun', hexStr(WEAPONS[k].col), WEAPONS[k].name, 'Lv ' + S.weapons[k] + (starStr(k) ? ' <span class="stars">' + starStr(k) + '</span>' : '') + ' · <span class="mstar">' + masteryStars(k) + '</span>', WEAPONS[k].desc + ' · Mastery: ' + MASTERY_NAMES[masteryRank(k)] + (masteryNext(k) ? ' (' + masteryKills(k) + '/' + masteryNext(k) + ' kills)' : ' (max, golden gun)'), 'equipW', k)).join('');
         rows += '<p class="small">Buy more guns in the Store.</p>';
       } else if (p === 'grenade') {
         title = 'Grenade';
@@ -178,7 +198,9 @@ const UI = {
       ${picker}
       <h3 class="sub">Saved loadouts</h3><div class="presets">${presets}</div>
       <h3 class="sub">Upgrades</h3><div class="ups">
-        <div class="up"><div><b>Upgrade ${w.name}</b><small>Lv ${wl}/${WEAPON_MAXLV} · +12% damage per level</small></div><button class="btn main" data-a="upW" ${wl >= WEAPON_MAXLV || S.coins < wCost ? 'disabled' : ''}>${wl >= WEAPON_MAXLV ? 'MAX' : IC.coin + ' ' + fmt(wCost)}</button></div>
+        ${wl < WEAPON_MAXLV ? `<div class="up"><div><b>Upgrade ${w.name}</b><small>Lv ${wl}/${WEAPON_MAXLV} · +12% damage per level · at Lv ${WEAPON_MAXLV} it can be FUSED</small></div><button class="btn main" data-a="upW" ${S.coins < wCost ? 'disabled' : ''}>${IC.coin + ' ' + fmt(wCost)}</button></div>`
+          : (() => { const s = S.wStar[h.weapon] || 0, c = starCost(h.weapon); return `<div class="up fuse"><div><b>Fuse ${w.name} <span class="stars">${'★'.repeat(s)}${'☆'.repeat(STAR_MAX - s)}</span></b><small>Overcharge the core: +18% damage per star</small></div><button class="btn main" data-a="fuseW" ${s >= STAR_MAX || S.shards < c.shards || S.coins < c.coins ? 'disabled' : ''}>${s >= STAR_MAX ? 'MAXED' : IC.shard + ' ' + c.shards + ' ' + IC.coin + ' ' + fmt(c.coins)}</button></div>`; })()}
+        ${(() => { const sb = setBonusOf(h); return sb ? `<div class="up set on"><div><b>SET BONUS: ${sb.name}</b><small>${sb.txt}</small></div></div>` : `<div class="up set"><div><b>Set bonuses</b><small>${SETS.map(s => `<b>${s.name}</b>: ${s.armor.map(k => ARMORS[k] ? ARMORS[k].name : k).join(' / ')} + ${s.guns.map(k => WEAPONS[k].name).join(' / ')} → ${s.txt}`).join('<br>')}</small></div></div>`; })()}
         <div class="up"><div><b>Train ${esc(h.name)}</b><small>Rank ${h.lv}/${HERO_MAXLV} · +9 HP and +4.5% damage per rank</small></div><button class="btn main" data-a="upH" ${h.lv >= HERO_MAXLV || S.coins < hCost ? 'disabled' : ''}>${h.lv >= HERO_MAXLV ? 'MAX' : IC.coin + ' ' + fmt(hCost)}</button></div>
         <div class="up"><div><b>Partner Brain Lv ${S.brain}/5</b><small>${brain.desc}${nextB ? '<br>Next: ' + nextB.desc : ''}</small></div><button class="btn main" data-a="upB" ${!nextB || S.shards < nextB.cost ? 'disabled' : ''}>${nextB ? IC.shard + ' ' + nextB.cost : 'MAX'}</button></div>
       </div></div>`;
@@ -370,6 +392,7 @@ const UI = {
       save(); buildMenuScene(); this.refreshKeepPicker();
     },
     equipI(v) { equip(this.heroTab, this.picker, v || null); buildMenuScene(); this.refreshKeepPicker(); },
+    fuseW() { const h = S.heroes[this.heroTab]; if (!fuseWeapon(h.weapon)) return; SND.levelUp(); this.toast(WEAPONS[h.weapon].name + ' fused to ' + starStr(h.weapon) + '!'); this.refreshKeepPicker(); },
     upW() { const h = S.heroes[this.heroTab], c = wUpCost(h.weapon); if (S.coins < c) return; S.coins -= c; S.weapons[h.weapon]++; save(); SND.levelUp(); this.toast(WEAPONS[h.weapon].name + ' is now level ' + S.weapons[h.weapon]); this.refreshKeepPicker(); },
     upH() { const id = this.heroTab, c = heroUpCost(id); if (S.coins < c) return; S.coins -= c; S.heroes[id].lv++; save(); SND.levelUp(); this.refreshKeepPicker(); },
     upB() { const n = BRAIN[S.brain]; if (!n || S.shards < n.cost) return; S.shards -= n.cost; S.brain++; save(); SND.levelUp(); this.toast('Partner Brain level ' + S.brain + '!'); this.refreshKeepPicker(); },
@@ -432,7 +455,7 @@ const UI = {
     const o = document.createElement('div'); o.className = 'boxopen';
     o.innerHTML = `<div class="stage"><div class="crate" style="--b:${BOXES[type].col}"><div class="lid"></div><div class="body"></div></div>
       <div class="reveal" style="--rc:${rc}"><div class="rays"></div><div class="rcard"><small>${RARITY[res.r].name.toUpperCase()} ${isArmor(res.id) ? 'ARMOUR' : 'MOD'}</small><h2>${d.name}</h2><p>${this.itemDesc(res.id)}</p>
-      ${res.isNew ? '<div class="new">NEW!</div>' : res.bonusBox ? `<div class="dup">Duplicate → <b style="color:${BOXES[res.bonusBox].col}">BONUS BOX!</b></div>` : `<div class="dup">Duplicate → ${IC.coin} ${fmt(res.coins)}</div>`}
+      ${res.fused ? `<div class="new" style="background:#ffd23f;color:#140a1e">FUSED +${res.fused}!</div>` : res.isNew ? '<div class="new">NEW!</div>' : res.bonusBox ? `<div class="dup">Duplicate → <b style="color:${BOXES[res.bonusBox].col}">BONUS BOX!</b></div>` : `<div class="dup">Duplicate → ${IC.coin} ${fmt(res.coins)}</div>`}
       ${res.extraShards ? `<div class="dup">+ ${IC.shard} ${res.extraShards}</div>` : ''}</div></div>
       <div class="tap">Tap to ${this.boxQueue.length ? 'open next (' + this.boxQueue.length + ' left)' : 'continue'}</div></div>`;
     document.body.appendChild(o);

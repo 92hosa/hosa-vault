@@ -514,6 +514,25 @@ function buildArena(themeId, seed, opts) {
     animated.push(dt => { zn.t += dt; zn.on = zn.t % 4 > 2.4; m.material.color.setHex(zn.on ? 0xffffff : 0x1a6a7a); m.material.opacity = zn.on ? .9 + Math.random() * .1 : .5; });
     zones.push(zn);
   });
+  /* ---- designed layout from real street props (mirrored at random) ---- */
+  let laid = 0;
+  if (typeof arenaLayout === 'function' && ASSETS.gltf.pr_container) {
+    const mx = rand() < .5 ? -1 : 1, stacks = {}, pre = occupied.slice();
+    const okSpot = (x, z, r) => Math.hypot(x, z) > 6.5 + r && pre.every(o => Math.hypot(o.x - x, o.z - z) > o.r + r + 1.5);
+    for (const [name, size, x0, z0, rot0, o = {}] of arenaLayout(themeId)) {
+      const x = x0 * mx, z = z0, rot = mx < 0 ? Math.PI - rot0 : rot0;
+      if (!o.stack && !okSpot(x, z, o.round || 1)) continue;   // keep mission zones clear
+      const p = streetProp(name, size, o.h); if (!p) continue;
+      p.obj.rotation.y = rot;
+      if (o.stack) { const key = Math.round(x) + ',' + Math.round(z); if (!stacks[key]) continue; p.obj.position.set(x, stacks[key], z); p.obj.rotation.y = rot + (rand() - .5) * .1; g.add(p.obj); continue; }
+      p.obj.position.set(x, 0, z); g.add(p.obj); laid++;
+      stacks[Math.round(x) + ',' + Math.round(z)] = p.h;
+      const swap = Math.abs(Math.sin(rot)) > .5, hw = (swap ? p.hd : p.hw) * .92, hd = (swap ? p.hw : p.hd) * .92;
+      if (o.round) addObs({x, z, r: o.round}); else addObs({x, z, hw, hd});
+      occupied.push({x, z, r: o.round || Math.max(hw, hd) * .8});
+    }
+  }
+  const few = laid > 6;   // a designed layout is in: fewer random props
   addPadPair(); addPadPair();
   if (themeId === 'docks') { addSlow(0x1a1410, 'oil', .45); addSlow(0x1a1410, 'oil', .45); addBoost(); }
   if (themeId === 'neon') { addBoost(); addBoost(); addSlow(0x5a1a8a, 'goo', .45); }
@@ -522,7 +541,7 @@ function buildArena(themeId, seed, opts) {
   /* ---- props ---- */
   if (themeId === 'docks') {
     const cols = ['#b8432f', '#2f6cb8', '#2f8a4f', '#d08a2a', '#6a6f7a'];
-    for (let i = 0; i < 6; i++) place(3.3, (x, z) => {
+    for (let i = 0; i < (few ? 1 : 6); i++) place(3.3, (x, z) => {
       const rot = rand() < .5, c = new THREE.Group(); c.position.set(x, 0, z); if (rot) c.rotation.y = Math.PI / 2;
       const tx2 = containerTex(cols[i % cols.length]); const cm = new THREE.MeshToonMaterial({map: tx2, gradientMap: TOON_RAMP});
       c.add(M(bx(6, 2.6, 2.4), cm, 0, 1.3, 0)); c.add(M(bx(6.05, .12, 2.45), mat(0x22252c), 0, 2.62, 0));
@@ -530,12 +549,12 @@ function buildArena(themeId, seed, opts) {
       inkify(c, .03); c.traverse(m => m.isMesh && (m.receiveShadow = true)); g.add(c);
       addObs(rot ? {x, z, hw: 1.25, hd: 3.05} : {x, z, hw: 3.05, hd: 1.25});
     });
-    for (let i = 0; i < 7; i++) place(.9, (x, z) => { const cm = new THREE.MeshToonMaterial({map: crateTex(), gradientMap: TOON_RAMP}); const c = M(bx(1.4, 1.4, 1.4), cm, x, .7, z); c.rotation.y = rand() * .5; inkify(c, .02); g.add(c); if (rand() < .5) { const c2 = M(bx(.9, .9, .9), cm, x + .1, 1.85, z); c2.rotation.y = rand(); g.add(c2); } addObs({x, z, r: .95}); });
+    for (let i = 0; i < (few ? 4 : 7); i++) place(.9, (x, z) => { const cm = new THREE.MeshToonMaterial({map: crateTex(), gradientMap: TOON_RAMP}); const c = M(bx(1.4, 1.4, 1.4), cm, x, .7, z); c.rotation.y = rand() * .5; inkify(c, .02); g.add(c); if (rand() < .5) { const c2 = M(bx(.9, .9, .9), cm, x + .1, 1.85, z); c2.rotation.y = rand(); g.add(c2); } addObs({x, z, r: .95}); });
     for (let i = 0; i < 4; i++) place(.4, (x, z) => { g.add(M(cy(.1, .14, 4.2, 10), mat(0x3a3f4a), x, 2.1, z)); g.add(M(bx(.9, .15, .3), mat(0x3a3f4a), x + .35, 4.2, z)); g.add(M(sp(.22, 12, 8), mat(0xffe2a0, {em: 3}), x + .7, 4.05, z, false)); const pl = M(new THREE.CircleGeometry(2.6, 24), glow(0xffd27a, .12), x + .7, .05, z, false); pl.rotation.x = -Math.PI / 2; g.add(pl); addObs({x, z, r: .35}); });
   } else if (themeId === 'neon') {
     const nc = [0xff4fd8, 0x3dfcff, 0xffe14d, 0x8a5cff];
     for (let i = 0; i < 6; i++) place(1, (x, z) => { const p = new THREE.Group(); p.position.set(x, 0, z); p.add(M(cy(.8, .95, 4.5, 16), mat(0x2a2244), 0, 2.25, 0)); for (let k = 0; k < 3; k++) p.add(M(cy(.83, .83, .14, 16), mat(nc[i % 4], {em: 2.6}), 0, 1 + k * 1.3, 0, false)); inkify(p, .03); g.add(p); const pl = M(new THREE.CircleGeometry(2.4, 24), glow(nc[i % 4], .15), x, .05, z, false); pl.rotation.x = -Math.PI / 2; g.add(pl); addObs({x, z, r: .95}); });
-    for (let i = 0; i < 4; i++) place(2.4, (x, z) => {
+    for (let i = 0; i < (few ? 1 : 4); i++) place(2.4, (x, z) => {
       const car = new THREE.Group(); car.position.set(x, 0, z); const rot = rand() < .5; if (rot) car.rotation.y = Math.PI / 2;
       const col = [0xb8243a, 0x2448b8, 0x2a2a2a, 0xd8d8d8][i % 4];
       car.add(P(cap(.55, 2.9, 12), mat(col), [0, .62, 0], [1, .55, 1.55], [0, 0, Math.PI / 2]));
@@ -559,7 +578,7 @@ function buildArena(themeId, seed, opts) {
       neon: [['containers_A', 3, 2], ['lights', 1.6, 3], ['spacetruck', 4, 1], ['cargo_A', 1.8, 2]],
       hive: [['rocks_A', 3, 3], ['rocks_B', 2.6, 2], ['lander_A', 4, 1], ['rock_A', 1.6, 3]],
       lab: [['basemodule_A', 4.5, 1], ['drill_structure', 3, 1], ['solarpanel', 2.6, 2], ['cargodepot_A', 3.4, 1], ['lights', 1.6, 2]]}[themeId] || [];
-    for (const [name, size, n] of KIT) for (let i = 0; i < n; i++) place(size * .62, (x, z) => {
+    for (const [name, size, n] of KIT) for (let i = 0; i < (few ? Math.max(1, n - 1) : n); i++) place(size * .62, (x, z) => {
       const p = kitProp(name, size); if (!p) return;
       const rot = (rand() * 4 | 0) * Math.PI / 2; p.obj.position.set(x, 0, z); p.obj.rotation.y = rot; g.add(p.obj);
       const swap = Math.abs(Math.sin(rot)) > .5, hw = (swap ? p.hd : p.hw) * .9, hd = (swap ? p.hw : p.hd) * .9;

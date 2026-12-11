@@ -6,7 +6,7 @@
    ========================================================= */
 
 /* ---------- loadout on a fighter ---------- */
-function weaponDmgFor(st, wid) { const w = WEAPONS[wid], wl = S.weapons[wid] || 1; return w.dmg * (1 + .12 * (wl - 1)) * st.dmg * (1 + .05 * masteryRank(wid)); }
+function weaponDmgFor(st, wid) { const w = WEAPONS[wid], wl = S.weapons[wid] || 1; return w.dmg * (1 + .12 * (wl - 1)) * st.dmg * (1 + .05 * masteryRank(wid)) * starMul(wid); }
 function setupLoadout(f) {
   const h = f.h;
   f.weps = [h.weapon]; if (h.secondary && h.secondary !== h.weapon && WEAPONS[h.secondary]) f.weps.push(h.secondary);

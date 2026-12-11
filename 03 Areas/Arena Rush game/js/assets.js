@@ -218,6 +218,7 @@ function animRig(f, m, dt, moving, mx, mz) {
    ========================================================= */
 const ENEMY_RIGS = {shield: {key: 'skWarrior', s: .95}, necro: {key: 'skMage', s: .9}, sniper: {key: 'skRogue', s: .76},walker: {key: 'skMinion', s: .78}, runner: {key: 'skRogue', s: .74}, spitter: {key: 'skMage', s: .8}, brute: {key: 'skWarrior', s: 1.25}, abom: {key: 'skWarrior', s: 2.3}};
 function rigEnemy(type, elite) {
+  if (typeof ALIEN_RIGS !== 'undefined' && ALIEN_RIGS[type]) { const a = rigAlien(type, elite); if (a) return a; }
   if (typeof ZOMBIE_RIGS !== 'undefined' && ZOMBIE_RIGS[type] && humansReady()) { const z = rigZombie(type, elite); if (z) return z; }
   const d = ENEMIES[type], cfg = ENEMY_RIGS[type]; if (!cfg || !ASSETS.ready) return null;
   const rig = makeRig(cfg.key, {hide: RIG_HIDE}); if (!rig) return null;
@@ -242,6 +243,7 @@ function rigEnemy(type, elite) {
 }
 function animEnemyRig(e, P, dt, mv) {
   if (P.zombie) return animZombie(e, P, dt, mv);
+  if (P.alien) return animAlien(e, P, dt, mv);
   const r = P.rig, t = e.type;
   // flinch: a quick squash and lean back when hit
   const fk = Math.max(0, e.flash) / .08; P.body.scale.set(1 + fk * .14, 1 - fk * .12, 1 + fk * .14); P.body.rotation.x = -fk * .22;
@@ -261,7 +263,18 @@ function rigCorpse(e) {
   burst(e.x, 1.2 * big, e.z, C3(P.zombie ? 0x5a8a2a : 0xe6dcc6), Math.round(10 * big), 5, .7, .22 * big, 5, 14);
   burst(e.x, .6, e.z, C3(e.d.col), Math.round(8 * big), 3, .5, .3 * big, 2, 6);
   ring(e.x, e.z, .2, 1.6 * big, e.d.col, .35);
-  rigPlay(P.rig, 'full', P.zombie ? 'H_Death' : ['Death_C_Skeletons', 'Death_A'], {once: true, fade: .05, speed: P.zombie ? 1.6 : 1});
+  rigPlay(P.rig, 'full', P.alien ? P.alien.A.death : P.zombie ? 'H_Death' : ['Death_C_Skeletons', 'Death_A'], {once: true, fade: .05, speed: P.zombie ? 1.6 : 1.3});
+  if (P.alien) { burst(e.x, 1.2, e.z, C3(P.alien.glowC), 18, 6, .6, .22, 5, 10); if (P.disc) P.disc.visible = false; }
+  if (P.mats) P.mats.forEach(m => { m.emissiveIntensity = 0; });
+  // headshot: a critical kill pops the zombie's head off
+  if (P.zombie && e.lastCrit && !e.boss && !P.zombie.crawl) {
+    P.rig.root.traverse(m => { if (m.isMesh && (/Head/.test(m.name) || m.parent === P.rig.bones.Head)) m.visible = false; });
+    P.rig.bones.Head.children.forEach(c => { if (!c.isBone) c.visible = false; });
+    const hy = 1.75 * P.zombie.s * (e.scale || 1);
+    burst(e.x, hy, e.z, C3(0x5a8a2a), 22, 6, .6, .28, 6, 14);
+    burst(e.x, hy, e.z, C3(0xd8e8b0), 6, 4, .5, .18, 5, 12);
+    if (G.t - (G.hsT || -9) > .6) { G.hsT = G.t; popText(e.x, e.z, 'HEADSHOT', '#ffd23f', 18, 2.6); }
+  }
   (G.corpses || (G.corpses = [])).push({P, t: 1.3});
   return true;
 }
@@ -287,10 +300,12 @@ function kitProp(name, size) {
    Pack". Real human proportions, one shared skeleton, so
    heads, bodies and outfits can be mixed and recoloured.
    ========================================================= */
-const HUMAN_FILES = {hHoodie: 'hoodie', hCasual: 'casual', hBusiness: 'business', hAdv: 'adventurer', hSwat: 'swat', hWoman1: 'woman1', hWoman2: 'woman2', hPunk: 'punk'};
+const HUMAN_FILES = {hHoodie: 'hoodie', hCasual: 'casual', hBusiness: 'business', hAdv: 'adventurer', hSwat: 'swat', hWoman1: 'woman1', hWoman2: 'woman2', hPunk: 'punk', hHosa: 'hosa', hHosaHD: 'hosa_hd'};
 for (const k in HUMAN_FILES) ASSET_FILES[k] = 'assets/humans/' + HUMAN_FILES[k] + '.glb';
 // outfit styles: which model, which materials take the outfit and trim colours, which head piece is its hair
 const HUMAN_BODIES = {
+  hosahd:  {name: 'Hosa HD', key: 'hHosaHD', tex: 1},     // AI-made from the reference sheet: painted texture, own hair
+  hosa:    {name: 'Hosa Tactical', key: 'hHosa', main: ['Hosa_Jacket'], trim: ['Hosa_Accent'], hair: ['Hair']},
   hoodie:  {name: 'Hoodie',   key: 'hHoodie',   main: ['Purple'], trim: ['LightBlue'], hair: ['Hair']},
   jacket:  {name: 'Jacket',   key: 'hCasual',   main: ['LightBrown'], trim: ['LightBlue', 'Red_Dark'], hair: ['Hair']},
   suit:    {name: 'Suit',     key: 'hBusiness', main: ['Suit'], trim: ['Tie'], hair: ['Hair']},
@@ -304,8 +319,9 @@ const HUMAN_ANIMS = {aim: 'H_Idle_Gun_Pointing', run: 'H_Run', back: 'H_Run_Back
 const HUMAN_SCALE = 1.4;    // the models are 1.8 tall; heroes end up about 2.5, easy to see from above
 function humansReady() { return Object.keys(HUMAN_FILES).every(k => ASSETS.gltf[k]); }
 function rigHuman(o) {
-  const f = o.female, heavy = HEAVY_ARMOR[o.armor];
-  const style = HUMAN_BODIES[o.body] && !!HUMAN_BODIES[o.body].f === !!f ? o.body : (f ? 'tank' : 'hoodie'), BD = HUMAN_BODIES[style];
+  const f = o.female;
+  const style = HUMAN_BODIES[o.body] && !!HUMAN_BODIES[o.body].f === !!f ? o.body : (f ? 'tank' : 'hosahd'), BD = HUMAN_BODIES[style];
+  const heavy = BD.tex ? null : HEAVY_ARMOR[o.armor];
   const rig = makeRig(heavy ? 'hSwat' : BD.key); if (!rig) return null;
   rig.A = HUMAN_ANIMS; rig.human = true;
   const C = h => new THREE.Color(h), skinC = C(o.skin), hairC = C(o.hairCol); let outC = C(o.outfit), out2C = C(o.outfit2);
@@ -331,6 +347,7 @@ function rigHuman(o) {
   let headSkin = null;
   rig.root.traverse(m => {
     if (!m.isSkinnedMesh || !m.visible) return;
+    if (BD.tex) { m.material = new THREE.MeshToonMaterial({map: m.material.map, gradientMap: TOON_RAMP}); return; }
     const n = m.material.name, isHead = /Head/.test(m.name);
     if (isHead && has(BD.hair, n)) { m.visible = false; return; }              // the creator's hair replaces the model's
     if (n === 'Skin') { m.material = skinM; if (isHead && !headSkin) headSkin = m; }
@@ -339,18 +356,23 @@ function rigHuman(o) {
     else if (n === 'Eye' || (isHead && n === 'Brown') || (isHead && n === 'Black')) m.material = eyeM;
     else if (heavy && !isHead && n === 'Swat') m.material = metalM;
     else if (heavy && !isHead && n === 'Swat_Black') m.material = metal2M;
+    else if (n === 'Hosa_Glow') m.material = new THREE.MeshBasicMaterial({color: 0x00efff, toneMapped: false});
     else if (!heavy && has(BD.main, n)) m.material = outM;
+
     else if (!heavy && has(BD.trim, n)) m.material = out2M;
     else m.material = toon(m.material.color ? m.material.color.clone() : C(0x888888));
   });
   // measure the head so hair and helmets fit it
-  rig.root.updateMatrixWorld(true); headSkin.skeleton.update();
-  const hb = new THREE.Box3().setFromObject(headSkin, true), hs = hb.getSize(new THREE.Vector3());
+  rig.root.updateMatrixWorld(true); let hb;
+  if (headSkin) { headSkin.skeleton.update(); hb = new THREE.Box3().setFromObject(headSkin, true); }
+  else { const hp = rig.bones.Head.getWorldPosition(new THREE.Vector3()); hb = new THREE.Box3().setFromCenterAndSize(hp.add(new THREE.Vector3(0, .11, 0)), new THREE.Vector3(.22, .26, .24)); }
+  const hs = hb.getSize(new THREE.Vector3());
   const hr = Math.max(hs.x, hs.z) * .5 * 1.04, hc = new THREE.Vector3((hb.min.x + hb.max.x) / 2, hb.min.y + hs.y * .6, (hb.min.z + hb.max.z) / 2 - hs.z * .04);
   const kh = hr / .292;
   const B = rig.bones, hb0 = B.Head;
-  const hairG = new THREE.Group(); buildHair(hairG, o.hair, mat(o.hairCol), o.hairCol);
-  if (!f && o.beard && o.beard !== 'none' && typeof buildBeard === 'function') buildBeard(hairG, o.beard, o.hairCol);
+  const hairG = new THREE.Group(); if (!BD.tex) buildHair(hairG, o.hair, mat(o.hairCol), o.hairCol);
+  if (!BD.tex && !f && o.beard
+ && o.beard !== 'none' && typeof buildBeard === 'function') buildBeard(hairG, o.beard, o.hairCol);
   pinTo(hb0, hairG, hc.clone().add(new THREE.Vector3(0, -.02 * kh, 0)), null, new THREE.Vector3(kh, kh, kh));
   // armour hookups at the same spots as the old hero, sized to a human
   const headP = new THREE.Group(); pinTo(hb0, headP, hc.clone().add(new THREE.Vector3(0, -.06 * kh, .01)), null, new THREE.Vector3(kh * 1.05, kh, kh * 1.05));
@@ -475,6 +497,9 @@ function rigZombie(type, elite) {
 /* zombie animation: shamble with arms out, sprint, swing, rise from the ground */
 function animZombie(e, P, dt, mv) {
   const r = P.rig, z = P.zombie, t = e.type;
+  // softer hit flash: a whole lit-up giant would blind the player
+  P.skin.emissiveIntensity *= e.boss ? .12 : .45;
+  if (e.boss && P.skin.emissive.getHex() === 0xffffff) P.skin.emissive.setHex(0xff9a6a);
   for (let i = 1; i < P.mats.length; i++) { P.mats[i].emissive.copy(P.skin.emissive); P.mats[i].emissiveIntensity = P.skin.emissiveIntensity; }
   const fk = Math.max(0, e.flash) / .08; P.body.scale.set(1 + fk * .1, 1 - fk * .08, 1 + fk * .1); P.body.rotation.x = -fk * .25;
   P.body.position.y = e.spawnT > 0 ? -e.spawnT * (e.boss ? 3 : 2.4) : 0;
@@ -484,6 +509,10 @@ function animZombie(e, P, dt, mv) {
   let armsOut = false;
   if (e.aimT > 0) rigPlay(r, 'full', 'H_Idle_Gun_Pointing');
   else if (e.castT > 0) { e.castT -= dt; rigPlay(r, 'full', 'H_Interact', {speed: 1.4}); }
+  else if (e.boss && e.act) { // each boss attack gets its own move
+    const A = {charge: ['H_Run', 1.6], leap: ['H_Run', 2], slam: [z.axe ? 'H_Sword_Slash' : 'H_Punch_Right', 1.2], throw: ['H_Sword_Slash', 1.3], fan: ['H_Idle_Gun_Shoot', 1], spiral: ['H_Wave', 1.2]}[e.act] || ['H_Interact', .9];
+    rigPlay(r, 'full', A[0], {speed: A[1]});
+  }
   else if (e.wind > 0) rigPlay(r, 'full', z.axe || t === 'brute' || z.shield ? 'H_Sword_Slash' : t === 'spitter' ? 'H_Idle_Gun_Shoot' : (P.ph > 3 ? 'H_Punch_Left' : 'H_Punch_Right'), {speed: 1.5});
   else if (mv > .3) {
     if (z.run || mv > 4) rigPlay(r, 'full', 'H_Run', {speed: Math.max(.8, mv / 6)});
@@ -533,4 +562,120 @@ function animCrawler(e, P, dt, mv) {
     ZV.t.set(side * .1, -.7, .6 * reach + .1).normalize().applyQuaternion(bq);
     aimBone(B['LowerArm' + s], B['Wrist' + s], ZV.t); r.root.updateMatrixWorld(true);
   }
+}
+
+/* =========================================================
+   STREET PROPS (CC0, Quaternius + Kay Lousberg via poly.pizza)
+   used by the designed map layouts.
+   ========================================================= */
+const STREET_PROPS = ['policecar', 'policecar2', 'pickup', 'container', 'containerRed', 'containerGreen', 'barrierLarge', 'barrierTrash', 'fence', 'metalFence', 'dumpster', 'trashOpen', 'trashBags', 'cone', 'streetLight', 'streetLight2', 'sackTrench', 'bags', 'debris', 'tires', 'pallet'];
+for (const k of STREET_PROPS) ASSET_FILES['pr_' + k] = 'assets/props/' + k + '.glb';
+/* a copy of a street prop, `size` across (or tall, with byHeight) */
+function streetProp(name, size, byHeight) {
+  const g = ASSETS.gltf['pr_' + name]; if (!g) return null;
+  const obj = g.scene.clone(true);
+  const box = new THREE.Box3().setFromObject(obj), sz = box.getSize(new THREE.Vector3());
+  const k = size / (byHeight ? sz.y : Math.max(sz.x, sz.z)); obj.scale.setScalar(k);
+  obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  const w = new THREE.Group(); w.add(obj); obj.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
+  return {obj: w, hw: sz.x * k / 2, hd: sz.z * k / 2, h: sz.y * k};
+}
+/* hand-designed layouts: [prop, size, x, z, turn, options]. m = mirror left/right. */
+function arenaLayout(themeId) {
+  const P2 = Math.PI / 2, L = 4.6;
+  const lamp = (x, z) => ['streetLight', L, x, z, 0, {h: 1, round: .35}];
+  return {
+    docks: [
+      ['container', 6.5, -20, -13, P2], ['containerRed', 6.5, -16.6, -13, P2], ['containerGreen', 6.5, -20, -13, P2, {stack: 1}],
+      ['containerGreen', 6.5, -20, 3, P2], ['container', 6.5, -20, 3, P2, {stack: 1}],
+      ['containerRed', 6.5, 17, -19.5, 0], ['containerGreen', 6.5, 17, -16.2, 0], ['container', 6.5, 17, -19.5, 0, {stack: 1}],
+      ['policecar', 4.8, -6.5, -15.5, .25], ['policecar2', 4.8, 6.5, -15.8, Math.PI - .2], ['barrierLarge', 3.2, 0, -17, 0],
+      ['cone', .7, -9.5, -12.5, 0, {round: .3}], ['cone', .7, -3, -12.8, 0, {round: .3}], ['cone', .7, 3.2, -12.6, 0, {round: .3}], ['cone', .7, 9.6, -12.4, 0, {round: .3}],
+      ['pickup', 5.2, 15, 8, 1.35], ['tires', 1.5, 11.8, 11.5, 0, {round: .6}], ['debris', 2.6, 18.5, 12.5, .5, {round: 1}],
+      ['bags', 1.5, 8.5, -9.5, 0, {round: .6}], ['bags', 1.5, -8.5, -9.5, 0, {round: .6}],
+      ['pallet', 1.5, -12, 8.5, .3, {round: .6}], ['trashBags', 1.7, -13.8, 10.8, 0, {round: .7}], ['dumpster', 2.5, 22.5, -3, P2],
+      lamp(-12, 16), lamp(12, 16), lamp(-21.5, -8), lamp(21.5, 10),
+    ],
+    neon: [
+      ['policecar', 4.8, -16, -10, 0], ['pickup', 5.2, 14, -10.5, Math.PI], ['policecar2', 4.8, -2, -11.5, .1],
+      ['pickup', 5.2, -14, 10.5, 0], ['policecar', 4.8, 6, 11, Math.PI + .15],
+      lamp(-20, -14.5), lamp(-6, -15), lamp(8, -15), lamp(20, -14.5), lamp(-18, 15), lamp(18, 15),
+      ['dumpster', 2.5, 21, -20.5, 0], ['trashOpen', 2.2, 17.8, -21, 0], ['trashBags', 1.7, 23, -17.5, 0, {round: .7}],
+      ['dumpster', 2.5, -21, 20.5, Math.PI], ['trashBags', 1.7, -17.6, 21.5, 0, {round: .7}],
+      ['barrierLarge', 3.2, -22.5, 0, P2], ['barrierLarge', 3.2, 22.5, 0, P2],
+      ['cone', .7, -11, -1, 0, {round: .3}], ['cone', .7, -11, 1.5, 0, {round: .3}], ['cone', .7, 11, -1, 0, {round: .3}], ['cone', .7, 11, 1.5, 0, {round: .3}],
+      ['debris', 2.6, 0, -21, 0, {round: 1}],
+    ],
+    hive: [
+      ...[0, 1, 2, 3, 4, 5].map(i => { const a = i / 6 * Math.PI * 2 + .3; return ['sackTrench', 3.6, Math.cos(a) * 11.5, Math.sin(a) * 11.5, -a + P2, {round: 1.35}]; }),
+      ['policecar', 4.8, -17, -13, .55, {round: 1.6}], ['pickup', 5.2, 17.5, 15, -.4, {round: 1.8}],
+      ['debris', 2.8, 12, -18, 0, {round: 1.1}], ['debris', 2.8, -15, 16.5, 1, {round: 1.1}], ['barrierTrash', 2.8, 20.5, -4, P2],
+      ['tires', 1.5, -21, 4, 0, {round: .6}], ['bags', 1.5, 4, -20, 0, {round: .6}], ['pallet', 1.5, -5, 20.5, .4, {round: .6}],
+    ],
+    lab: [
+      ['metalFence', 3.6, -21.5, -15, 0], ['metalFence', 3.6, -17.9, -15, 0], ['metalFence', 3.6, -14.3, -15, 0], ['metalFence', 3.6, -12.4, -17, P2], ['metalFence', 3.6, -12.4, -20.6, P2],
+      ['metalFence', 3.6, 21.5, 15, 0], ['metalFence', 3.6, 17.9, 15, 0], ['metalFence', 3.6, 14.3, 15, 0], ['metalFence', 3.6, 12.4, 17, P2], ['metalFence', 3.6, 12.4, 20.6, P2],
+      ['barrierLarge', 3.2, -13.5, -2, P2], ['barrierLarge', 3.2, -13.5, 2, P2], ['barrierLarge', 3.2, 13.5, -2, P2], ['barrierLarge', 3.2, 13.5, 2, P2],
+      ['containerRed', 6.5, 19, -19.5, 0], ['containerGreen', 6.5, 19, -16.1, 0], ['container', 6.5, 19, -19.5, 0, {stack: 1}],
+      ['pallet', 1.5, 13.5, -21.5, 0, {round: .6}], ['pallet', 1.5, 15.2, -21.5, 0, {round: .6}],
+      ['cone', .7, -6, -18, 0, {round: .3}], ['cone', .7, 6, -18, 0, {round: .3}], ['cone', .7, -6, 18, 0, {round: .3}], ['cone', .7, 6, 18, 0, {round: .3}],
+      ['dumpster', 2.5, -21, 19, 0], ['trashBags', 1.7, -18, 20.5, 0, {round: .7}],
+    ],
+  }[themeId] || [];
+}
+
+/* =========================================================
+   ALIENS (CC0, Quaternius via poly.pizza): original sci-fi
+   invaders recoloured with glowing markings.
+   ========================================================= */
+const ALIEN_RIGS = {
+  xeno:   {key: 'al_alienA', h: 1.95, glowC: 0x3dfcff, bodyC: 0x141b2e, A: {run: 'Alien_Run', walk: 'Alien_Walk', atk: 'Alien_SwordSlash', death: 'Alien_Death', idle: 'Alien_Idle'}, glow: /Stripe|Eyes|Nails/},
+  xgun:   {key: 'al_alienB', h: 1.85, glowC: 0xd06bff, bodyC: 0x1c1230, A: {run: 'Run', walk: 'Walk', atk: 'Weapon', death: 'Death', idle: 'Idle'}, glow: /Secondary|Eye_White|Tongue/, dark: /Eye_Black/},
+  sentry: {key: 'al_flyer', metal: 1, w: 1.5, hover: 1.5, glowC: 0xff3d81, bodyC: 0x1a1d26, A: {run: 'Run', walk: 'Walk', atk: 'Shoot', death: 'Dead', idle: 'Idle'}, glow: /Material\.00[24]|Material$/},
+};
+for (const k of ['alienA', 'alienB', 'flyer']) ASSET_FILES['al_' + k] = 'assets/aliens/' + k + '.glb';
+function rigAlien(type, elite) {
+  const cfg = ALIEN_RIGS[type], g = cfg && ASSETS.gltf[cfg.key]; if (!g) return null;
+  if (!g.fixed) { g.animations.forEach(c => { c.name = c.name.split('|').pop(); }); g.fixed = true; }
+  const rig = makeRig(cfg.key); if (!rig) return null;
+  if (!cfg.k) { // measure the posed copy (the raw file is in centimetres)
+    rig.mixer.update(0); rig.root.updateMatrixWorld(true); rig.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.update(); });
+    const b = new THREE.Box3().setFromObject(rig.root, true), s = b.getSize(new THREE.Vector3());
+    cfg.k = cfg.w ? cfg.w / Math.max(s.x, s.z) : cfg.h / s.y; cfg.y0 = -b.min.y * cfg.k;
+  }
+  const d = ENEMIES[type], glowM = new THREE.MeshBasicMaterial({color: elite ? 0xffb020 : cfg.glowC}), mats = [];
+  rig.root.traverse(m => {
+    if (!m.isMesh) return;
+    const nm = (m.material && m.material.name) || '';
+    if (cfg.dark && cfg.dark.test(nm)) { m.material = new THREE.MeshBasicMaterial({color: 0x05040a}); return; }
+    if (cfg.glow.test(nm)) { m.material = glowM; return; }
+    const src = m.material, tm = new THREE.MeshToonMaterial({gradientMap: TOON_RAMP, map: src.map || null, color: (src.color ? src.color.clone() : new THREE.Color(1, 1, 1)).lerp(new THREE.Color(cfg.bodyC), .82), emissive: new THREE.Color(0xffffff), emissiveIntensity: 0});
+    if (cfg.metal) { tm.color.setHex(0x3a4152); tm.vertexColors = false; tm.map = null; }
+    if (src.skinning) tm.skinning = true;
+    m.material = tm; mats.push(tm); m.castShadow = true;
+  });
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(rig.root);
+  rig.root.scale.setScalar(cfg.k); rig.root.position.y = cfg.y0 + (cfg.hover || 0);
+  // glow light under each alien sells the sci-fi look (cheap: a flat additive disc, no real light)
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(.7, 20), new THREE.MeshBasicMaterial({color: cfg.glowC, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false}));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = .05; root.add(disc);
+  const P = {root, body, legs: [], arms: [], skin: mats[0] || new THREE.MeshToonMaterial(), mats, rig, alien: cfg, disc};
+  if (elite) { const r = new THREE.Mesh(new THREE.TorusGeometry(.95, .05, 8, 32), glow(0xffb020)); r.rotation.x = Math.PI / 2; r.position.y = .08; root.add(r); P.ring = r; }
+  rigPlay(rig, 'full', cfg.A.idle); rig.mixer.update(.01);
+  return P;
+}
+function animAlien(e, P, dt, mv) {
+  const r = P.rig, A = P.alien.A;
+  P.skin.emissiveIntensity *= .5;
+  for (let i = 1; i < P.mats.length; i++) { P.mats[i].emissive.copy(P.skin.emissive); P.mats[i].emissiveIntensity = P.skin.emissiveIntensity; }
+  const fk = Math.max(0, e.flash) / .08; P.body.rotation.x = -fk * .2;
+  const t = (G ? G.t : performance.now() / 1000) + e.x;
+  if (P.alien.hover) { P.body.position.y = Math.sin(t * 3) * .18; P.body.rotation.z = Math.sin(t * 1.7) * .08; }
+  P.disc.material.opacity = .25 + Math.sin(t * 5) * .1;
+  if (e.stunT > 0 || e.frozen > 0) { r.mixer.update(dt * (e.frozen > 0 ? 0 : .2)); return; }
+  if (e.wind > 0 || e.aimT > 0 || e.castT > 0) { if (e.castT > 0) e.castT -= dt; rigPlay(r, 'full', A.atk, {speed: 1.5}); }
+  else if (mv > 2.5) rigPlay(r, 'full', A.run, {speed: Math.max(.8, mv / 5)});
+  else if (mv > .3) rigPlay(r, 'full', A.walk, {speed: Math.max(.8, mv / 2.2)});
+  else rigPlay(r, 'full', A.idle);
+  r.mixer.update(dt);
 }

@@ -12,11 +12,11 @@ function defaultSave() {
     v: 2, coins: 300, shards: 15, revives: 1, xp: 0, level: 1,
     hero: 'him', named: false,
     heroes: {
-      him: {name: 'Hosa', skin: SKIN_TONES[2], hair: 'twists', hairCol: '#0d0a08', beard: 'stubble', outfit: '#1b1f2a', outfit2: '#c0392b', weapon: "pulse", secondary: null, grenade: "frag", abilities: ["medkit", null], presets: [null, null, null], armor: null, mods: [null, null], lv: 1},
+      him: {name: 'Hosa', body: 'hosahd', skin: SKIN_TONES[2], hair: 'twists', hairCol: '#0d0a08', beard: 'stubble', outfit: '#2a2b31', outfit2: '#ff7a1a', weapon: "pulse", secondary: null, grenade: "frag", abilities: ["medkit", null], presets: [null, null, null], armor: null, mods: [null, null], lv: 1},
       her: {name: 'Nova', skin: SKIN_TONES[3], hair: 'puffs', hairCol: '#0d0a08', beard: 'none', outfit: '#2ec4b6', outfit2: '#1b1f2a', weapon: "pulse", secondary: null, grenade: "frag", abilities: ["medkit", null], presets: [null, null, null], armor: null, mods: [null, null], lv: 1},
     },
     brain: 1, tree: {}, respecs: 0,
-    weapons: {pulse: 1},
+    weapons: {pulse: 1}, wStar: {}, itemLv: {}, itemRoll: {},
     items: {},
     boxes: {supply: 1, elite: 0, mythic: 0},
     campaign: {}, chests: {},
@@ -64,16 +64,63 @@ function heroStats(id) {
     if (d.regen) st.regen += d.regen; if (d.leech) st.leech += d.leech; if (d.slow) st.slow = Math.max(st.slow, d.slow);
     if (d.chainChance) st.chainChance += d.chainChance; if (d.phoenix) st.phoenix = 1; if (d.magnet) st.magnet += d.magnet; if (d.nade) st.nade += d.nade;
   };
-  add(ARMORS[h.armor]); for (const m of h.mods) add(MODS[m]);
+  add(gearStats(h.armor, ARMORS[h.armor])); for (const m of h.mods) add(gearStats(m, MODS[m]));
+  { const sb = setBonusOf(h); if (sb) add(sb.st); }
   const ts = treeStats(); add(ts);
   for (const k of ["pierce", "killBoom", "ultGain", "extraShot", "healBonus", "lastStand", "reviveSpd", "cheatDeath", "cdr", "freeCast", "ultReset", "partner"]) if (ts[k]) st[k] = (st[k] || 0) + ts[k];
   if (ts.nadeCharges) st.nadeCharges += ts.nadeCharges;
   if (id !== S.hero && ts.partner) { st.hp *= 1 + ts.partner; st.dmg += ts.partner; }
   st.def = Math.min(.6, Math.max(-.2, st.def));
   const w = WEAPONS[h.weapon], wl = S.weapons[h.weapon] || 1;
-  st.weaponDmg = w.dmg * (1 + .12 * (wl - 1)) * st.dmg;
+  st.weaponDmg = w.dmg * (1 + .12 * (wl - 1)) * st.dmg * starMul(h.weapon);
   return st;
 }
+/* ---------- fusion, stars and perk rolls ---------- */
+const PERKS = [
+  {k: 'crit', v: .03, t: v => '+' + Math.round(v * 100) + '% crit chance'},
+  {k: 'critDmg', v: .12, t: v => '+' + Math.round(v * 100) + '% crit damage'},
+  {k: 'dmg', v: .04, t: v => '+' + Math.round(v * 100) + '% damage'},
+  {k: 'rate', v: .04, t: v => '+' + Math.round(v * 100) + '% fire rate'},
+  {k: 'hp', v: 15, t: v => '+' + Math.round(v) + ' health'},
+  {k: 'spd', v: .03, t: v => '+' + Math.round(v * 100) + '% move speed'},
+  {k: 'coin', v: .06, t: v => '+' + Math.round(v * 100) + '% coins'},
+  {k: 'regen', v: .6, t: v => '+' + v.toFixed(1) + ' health/sec'},
+  {k: 'leech', v: .6, t: v => '+' + v.toFixed(1) + ' health per kill'},
+];
+const PERK_MUL = {C: 1, R: 1.5, E: 2.2, L: 3.2};
+const FUSE_MAX = 5, STAR_MAX = 5;
+function rollPerk(id) {
+  const d = itemDef(id); if (!d) return null;
+  const p = PERKS[Math.random() * PERKS.length | 0], v = p.v * PERK_MUL[d.r] * (.8 + Math.random() * .4);
+  return (S.itemRoll[id] = {k: p.k, v: +v.toFixed(3)});
+}
+function perkText(id) { const r = S.itemRoll && S.itemRoll[id]; if (!r) return ''; const p = PERKS.find(q => q.k === r.k); return p ? p.t(r.v) : ''; }
+/* an item's stats with its fusion level (+12% each) and its rolled perk */
+function gearStats(id, d) {
+  if (!id || !d) return null;
+  if (!S.itemRoll[id] && S.items[id]) rollPerk(id);
+  const m = 1 + .12 * (S.itemLv[id] || 0), o = {};
+  for (const k in d) o[k] = typeof d[k] === 'number' && k !== 'r' ? d[k] * m : d[k];
+  const r = S.itemRoll[id]; if (r) o[r.k] = (o[r.k] || 0) + r.v;
+  return o;
+}
+function starMul(wid) { return 1 + .18 * ((S.wStar && S.wStar[wid]) || 0); }
+function starCost(wid) { const s = S.wStar[wid] || 0, w = WEAPONS[wid]; return {shards: 15 + s * 20 + Math.round(w.lvl / 2), coins: 2000 + s * 2500 + w.coins * .3 | 0}; }
+function fuseWeapon(wid) {
+  const s = S.wStar[wid] || 0, c = starCost(wid);
+  if ((S.weapons[wid] || 0) < WEAPON_MAXLV || s >= STAR_MAX || S.shards < c.shards || S.coins < c.coins) return false;
+  S.shards -= c.shards; S.coins -= c.coins; S.wStar[wid] = s + 1; save(); return true;
+}
+function starStr(wid) { const s = (S.wStar && S.wStar[wid]) || 0; return s ? '★'.repeat(s) : ''; }
+/* armour + weapon synergy sets: wear the armour with a matching gun for a bonus */
+const SETS = [
+  {name: 'Hazard Squad', armor: ['hazmat', 'medic'], guns: ['inferno', 'frost', 'flak'], st: {dmg: .15, regen: 1}, txt: '+15% damage, +1 health/sec'},
+  {name: 'Vanguard', armor: ['riot', 'juggernaut', 'titan', 'vest'], guns: ['breaker', 'tempest', 'flak'], st: {def: .08, hp: 40}, txt: '+8% armour, +40 health'},
+  {name: 'Ghost Ops', armor: ['phantom', 'ninja', 'runner'], guns: ['ion', 'twins', 'storm'], st: {crit: .1, critDmg: .3}, txt: '+10% crit, +30% crit damage'},
+  {name: 'Star Forged', armor: ['dragon', 'aurora', 'couture'], guns: ['nova', 'hydra', 'arc', 'ripper', 'solar'], st: {dmg: .2, rate: .1}, txt: '+20% damage, +10% fire rate'},
+  {name: 'Street Kings', armor: ['hoodie', 'tracksuit', 'bomber'], guns: ['pulse', 'minigun', 'storm'], st: {rate: .12, spd: .06}, txt: '+12% fire rate, +6% speed'},
+];
+function setBonusOf(h) { if (!h || !h.armor) return null; return SETS.find(s => s.armor.includes(h.armor) && (s.guns.includes(h.weapon) || s.guns.includes(h.secondary))) || null; }
 function weaponDps(st, wid) {
   const w = WEAPONS[wid];
   let d = st.weaponDmg * (w.n || 1) * w.rate * st.rate;
@@ -134,7 +181,8 @@ function openBox(type) {
   for (const k of ['L', 'E', 'R', 'C']) { if (roll < odds[k]) { r = k; break; } roll -= odds[k]; }
   const pool = itemsOf(r), id = pool[Math.random() * pool.length | 0];
   const res = {type, id, r, isNew: !S.items[id], coins: 0, bonusBox: null, extraShards: 0};
-  if (res.isNew) { S.items[id] = 1; if (r === 'L') S.stats.legends++; }
+  if (res.isNew) { S.items[id] = 1; rollPerk(id); if (r === 'L') S.stats.legends++; }
+  else if ((S.itemLv[id] || 0) < FUSE_MAX) { S.itemLv[id] = (S.itemLv[id] || 0) + 1; res.fused = S.itemLv[id]; }
   else if (Math.random() < .35) { res.bonusBox = type; S.boxes[type]++; }
   else { res.coins = RARITY[r].dupCoins; S.coins += res.coins; }
   if (Math.random() < .25) { res.extraShards = type === 'mythic' ? 20 : type === 'elite' ? 8 : 3; S.shards += res.extraShards; }

@@ -3,7 +3,9 @@
 param(
   [Parameter(Mandatory=$true)][string]$Handle,
   [Parameter(Mandatory=$true)][string]$Line,
-  [string]$Cta = "go follow before they blow"
+  [string]$Cta = "go follow before they blow",
+  # Optional: adds "-<Suffix>" to the file name so a second card for the same artist doesn't overwrite the first.
+  [string]$Suffix = ""
 )
 Add-Type -AssemblyName System.Drawing
 $dir = $PSScriptRoot
@@ -24,7 +26,8 @@ $g.DrawString($Line,(F 60 $false),$white,(New-Object System.Drawing.RectangleF 4
 $g.FillEllipse($green,505,1060,70,70)
 $g.DrawString($Cta,(F 64 $true),$green,(New-Object System.Drawing.RectangleF 40,1200,1000,140),$sf)
 $g.DrawString('new find every day',(F 44 $false),$grey,(New-Object System.Drawing.RectangleF 0,1500,1080,80),$sf)
-$out = Join-Path $dir ("card-" + $Handle.TrimStart('@') + ".png")
+$name = "card-" + $Handle.TrimStart('@') + $(if ($Suffix) { "-" + $Suffix } else { "" }) + ".png"
+$out = Join-Path $dir $name
 $bmp.Save($out,[System.Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose(); $bmp.Dispose()
 $out

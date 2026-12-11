@@ -30,7 +30,7 @@ updated: 2026-12-10
 | @yun1form | 16,100 |
 | @andrewithav | 23,100 |
 | @losttem3 | 25,000 |
-| @jmacc2six | 28,000 (comments asking him to release; Melly/Yak comparisons) |
+| @jmacc2six | 28,300 on 10 Dec (comments asking him to release; Melly/Yak comparisons; tags #florida; GTA 6 radio post drafted) |
 | @lanzdoubleo | 28,500 |
 | @ju33re010 | 33,800 |
 | @itsmaggiesims | 34,500 |

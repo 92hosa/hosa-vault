@@ -9,7 +9,7 @@ This is Dylan's "Hosa" vault: a second brain for everything (work, money, health
 
 ## Where things go
 - `01 Inbox/`: quick capture, unsorted
-- `02 Projects/`: things with a finish line (use `Templates/Project.md`; properties: status active|paused|done, area, due, next_step)
+- `02 Projects/`: things Dylan picks up and drops, ranked by priority (use `Templates/Project.md`; properties: status active|paused|done, priority, area, due, next_step)
 - `03 Areas/`: ongoing life areas (Health, Money, Work, Learning, People, Home, Fun)
 - `04 Plans/`: bigger plans
 - `05 Decisions/`: decisions and the reasoning (use `Templates/Decision.md`)
@@ -30,7 +30,8 @@ Impact × Urgency × Energy fit ÷ Effort. 15+ do it now, 6+ schedule it, under 
 - After a meaningful chat, offer to save a record to `09 Records/`.
 - Use the Obsidian skills (official Obsidian plugin for Claude) for Obsidian Markdown, Bases and Canvas syntax.
 - Never delete notes without asking.
-- One main project at a time (currently: `02 Projects/Scout page.md`). New ideas go to the Inbox or Ideas with a Lock-in score, not straight into action.
+- Projects have a `priority` number (1 = top). Priority 1 is the main project (currently: `02 Projects/Arena Rush.md`); the others are paused or hobby projects Dylan can pick up and drop any time (e.g. `02 Projects/Scout page.md`). Check the Priority list in `Bases/Projects.base` at the start of a session. New ideas go to the Inbox or Ideas with a Lock-in score, not straight into action.
+- Arena Rush game: start by reading `03 Areas/Arena Rush game/CLAUDE.md` (the game brain). No screenshots unless asked.
 - What Claude can do with Dylan's OK (asked each time, in chat): create an account (Dylan types the password and any verification code), buy something after confirming the item and total, send a message, publish or post.
 - What Claude never does, even with permission: type or store passwords, solve CAPTCHAs, click Windows "allow changes" (UAC) prompts, or trade stocks or crypto. Dylan does those himself.
 

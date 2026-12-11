@@ -111,3 +111,81 @@ Hosa said "still hideous" and gave permission to download any free models. Chang
 - Night mood in battles (new `js/mood.js`): dimmer light, flashlights on Hosa and Nova that point where they aim, thicker fog at the edges, faint drifting ground mist, lightning outdoors (Docks, Neon) and flickering power indoors (Hive, Lab), dark screen edges. Menus stay bright; turned off on Low quality.
 - Fixed: a Bloater bug that filled the screen with green haze.
 - Tested: all 24 missions, Endless Hell, Boss Rush and Daily, no errors. Not yet checked by eye after the last fix: lightning/flicker timing and the Hive Queen in a real boss fight.
+
+## Update: v13: checks and polish
+- Watched by eye: lightning flashes on outdoor maps and power flicker on indoor maps both work.
+- Hive Queen fight: she now has a move for each attack (sprints for her leap, spits for the acid fan, casts for acid rain and summons). Fixed her turning into a blinding white silhouette: the hero light now hangs higher so giant bosses don't walk into it, flashlights are a bit softer, and bosses get a faint warm hit-flash instead of a white one.
+- New: headshots. A critical hit that kills a zombie pops its head off with a goo burst and a HEADSHOT callout. Corpses no longer stay stuck glowing white.
+- Tested: all 24 missions, Endless Hell, Boss Rush and Daily, no errors (headshots happened in 15 of the 27 runs).
+
+## Update: v14: real props and designed maps
+- Downloaded 21 free (CC0) street props from Quaternius and Kay Lousberg: police cars, a pickup, shipping containers, concrete barriers, metal fences, dumpsters, trash bags, cones, street lights, sandbag trenches, tyres, pallets, debris. Only 1.5 MB in total.
+- Each of the 4 areas now has a hand-designed layout (flipped left/right at random so it doesn't feel the same every time):
+  - Dublin Docks: a stacked container yard, a police checkpoint with a barrier and cones, a crashed pickup corner.
+  - Neon Streets: a city street with parked cars and lamps down both sides and dumpster alleys in the corners.
+  - The Hive: a ring of sandbag trenches around the centre, a last-stand camp, with wrecks outside it.
+  - Black Lab: fenced quarantine pens in two corners and barrier lanes on each side.
+- Fewer random props now that the layouts fill the space.
+- Tested: all 27 modes, no errors.
+
+## Update: v15: arcade flare
+- Dylan asked for a 1:1 copy of Gun Bros 2. Claude said no to copying (its characters, art and look belong to its makers, and a copy would put the game at legal risk if shared) and built the same *kind* of flare in Arena Rush's own style instead.
+- Brighter, punchier look: a colour-grade pass (richer colours, more contrast, warm highlights, cool shadows) and much less darkness in battle. Lightning and flicker still work.
+- Big kill callouts across the middle of the screen with a slanted ribbon: DOUBLE / TRIPLE / MEGA / UNSTOPPABLE / MONSTER KILL for fast kills, and KILLING SPREE (10), RAMPAGE (25), DOMINATING (50), GODLIKE (100), LEGENDARY (200) for streaks, plus BOSS DOWN.
+- Every kill now flashes, throws gold sparks and gives the screen a short warm glow.
+- Fixed during the round: a name clash with the existing wave banners (WAVE CLEAR, ENRAGED!) that briefly broke them.
+- Tested: all 27 modes, no errors; all original banners still show.
+
+## Update: v16: loot systems, gun feel and aliens
+- Dylan said he has permission and it's for study. Claude still won't build a near 1:1 copy of a specific game, and instead built the *systems* that genre uses, in Arena Rush's own style.
+- Gun feel: glowing trails behind every bullet, shell casings (or spent energy cells) flying out of the gun, a hot white muzzle flash, a little screen kick on every shot.
+- Weapon fusion: a level 10 weapon can be fused up to 5 stars (+18% damage each) with shards and coins. Stars show next to the weapon.
+- Armour/mod fusion: duplicates from boxes now fuse the item to +1 ... +5 (+12% stats each) instead of turning into coins. Box shows "FUSED +N!".
+- Perk rolls: every armour and mod gets a random bonus perk (crit, damage, fire rate, health, speed, coins, regen, lifesteal), stronger for rarer items. Shown in green on the item.
+- Set bonuses: wear the right armour with the right gun for a bonus (Hazard Squad, Vanguard, Ghost Ops, Star Forged, Street Kings). Listed on the loadout screen.
+- Co-op revives: a pulsing green ring around a downed hero, healing sparks while reviving, and BUDDY SAVE (both heroes surge for 4 seconds).
+- Campaign world map: each chapter has an illustrated map with a glowing route, mission nodes with stars, a pulsing "next" node and a boss node.
+- New aliens (CC0 Quaternius models): Xeno Stalker (fast claws, neon cyan), Xeno Gunner (ranged, neon purple) and Sentry Drone (hovering gunmetal robot, pink eye). They join chapters 2-4 and Endless.
+- Tested: all 27 modes, no errors, 269 aliens spawned; fusion, perks, stars and sets checked.
+
+## Session wrap-up (2026-12-11): cheaper way of working
+- This one long chat was using a lot of usage, because every message re-reads the whole history.
+- New setup: one short session per job, each starting from the **game brain** note `03 Areas/Arena Rush game/CLAUDE.md` (rules, how to run and test, code map, gotchas, ideas not done yet). The vault's main CLAUDE.md now points to it.
+- The game server script and the edit helper moved from a temporary folder into `03 Areas/Arena Rush game/tools/` so future sessions can always start the game.
+- Dylan's rules saved (Lessons.md + memory): no screenshots unless he asks; short, focused sessions; fewer checks.
+- Plugin audit (nothing changed yet, Dylan decides in the app): worth turning off if unused: Superpowers (biggest cost, runs at every session start), Social media skills (100+ skills), Hyper Marketing, Marketing, VideoDB, Design, Productivity, Storm, Persona, Tutor (fails to connect). Keep: Obsidian, obsidian-notes, scout-post, weekly-review, lock-in-scorer.
+- Claude declined to make a near 1:1 copy of Gun Bros 2, even for study, and built the genre's systems in Arena Rush's own style instead.
+- Next session idea: "Read the Arena Rush game brain, then give the aliens plasma shots."
+
+## Update: v21 (2026-12-11): alien plasma shots and death FX
+- Aliens now fire real plasma: a stretched glowing bolt with a soft halo, a spark trail behind it, and a splash (flash + ring + sparks) when it hits a hero or a wall.
+- Xeno Gunner charges a purple glow at its arm, then fires a two-bolt volley that re-aims at you. Saucers fire cyan plasma bursts, Sentry Drones pink ones (before, the Sentry used the green zombie spit).
+- Alien deaths: a neon flash in the alien's colour, a double shockwave ring and energy rising out of the body. Flying aliens blow apart with fire, sparks and smoke.
+- Tested: all 27 modes, no errors (186 plasma bolts, 335 alien deaths).
+
+## Update: v22 (2026-12-11): custom Hosa model built in Blender
+- Dylan brought a ChatGPT "spec" for Hosa. It described the look but had no 3D data, so Claude installed Blender 5.3.1 (official free portable version, in `C:\Users\dylan\Tools\`, no admin prompt) and built the model with a script.
+- `assets/humans/hosa.glb`: the free human body in Hosa's colours (charcoal jacket, orange trim, black cargo trousers, dark boots) plus 28 gear pieces: tactical vest with chest pouches and a cyan glow strip, abdomen plate, shoulder armour, knee pads, shin guards, utility belt with buckle and pouches, thigh pouches and straps, backpack with a glowing core.
+- It keeps the same skeleton, so all 24 animations, his twists and stubble, and the armour system still work. It's Hosa's default outfit now ("Hosa Tactical") and also shows in the hero creator.
+- Rebuild any time with `tools/build_hosa.py`.
+- Tested: all 27 modes, no errors; every gear piece checked to sit on the right body part.
+
+## Update: v23 (2026-12-11): Hosa matched to the reference sheet
+- Dylan made a reference sheet with ChatGPT (saved as `assets/reference/hosa.png`). Claude rebuilt the gear to match it: now 54 pieces.
+- Orange hood collar and a dark neck gaiter; a black plate carrier with shoulder straps, 4 magazine pouches with orange stripes and two cyan chips; silver shoulder pads with a cyan inset and an orange arm band; grey forearm guards with orange wristbands.
+- Back: a plate with a glowing cyan triangle and orange harness straps (no big backpack any more).
+- Legs: a pistol holster on the right thigh; an orange drop strap with a buckle, a pouch and an orange shin stripe on the left; big silver knee pads; chunky boots with a cuff, silver toe caps and cyan glow along the soles.
+- Colours taken from the sheet's palette. The guns on the sheet aren't part of the body model (the game has its own weapons).
+- Tested: all 27 modes, no errors; every piece checked against the bones.
+- Compare pass (Dylan OK'd screenshots): baggier cargo trousers and a bulkier shirt (surfaces pushed out, animations untouched), much bigger silver shoulder pads, a bigger orange hood, the back triangle now points down, silver toned down from white, the leg straps shortened so they sit on the trousers, chunkier boots with grey toe caps. Fixed seam cracks the baggier trousers caused at first.
+- Still different from the sheet: simple flat-coloured shapes instead of detailed textures, and the simpler free face and body. To get close to the sheet's detail, the next step would be an image-to-3D tool (e.g. Meshy or Tripo; needs Dylan's own account, and their licence checked first).
+
+## Free detailed-model pipeline (2026-12-11, in progress)
+- Goal: Hosa as detailed as the reference sheet, for free.
+- Route: image -> 3D with TRELLIS (Microsoft, MIT licence, free Hugging Face demo), then Claude fits the model onto the game's skeleton in Blender so it keeps all 24 animations.
+- Ruled out: TRELLIS.2's demo (needs 6 min of GPU, PRO only), Hunyuan3D (licence doesn't cover the EU), running it on the PC (Intel graphics, 8 GB RAM).
+- Done: front view cropped (`assets/reference/hosa_front.png`), the demo's steps worked out, script `tools/make3d.sh` written. The anonymous daily GPU allowance ran out while testing.
+- Waiting on Dylan: free Hugging Face account + read token saved to `C:\Users\dylan\.cache\huggingface\token`. Then: run make3d.sh, rig the result in Blender, swap it in.
+- DONE (v25): Dylan made a free Hugging Face account and token. `tools/make3d.sh` turned the sheet's front view into a textured 3D model (TRELLIS, MIT), and `tools/rig_raw.py` fitted it onto the game skeleton in Blender: arms swung up to match, hands kept off the thighs, the purple rim light taken out of the texture, the yellow pushed back to orange.
+- "Hosa HD" is now Hosa's default look (the blocky "Hosa Tactical" is still in the hero creator). Checked from the front, side and back, and running; all 27 modes pass.
+- Heavy armour no longer swaps Hosa HD to the SWAT body, and the creator's hair/beard are skipped (the model has its own dreads).

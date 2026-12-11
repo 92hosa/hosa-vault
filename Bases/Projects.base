@@ -1,6 +1,7 @@
 filters:
   and:
     - file.inFolder("02 Projects")
+    - 'type == "project"'
 formulas:
   days_left: 'if(due, (date(due) - today()).days, "")'
 properties:
@@ -8,12 +9,27 @@ properties:
     displayName: Days left
 views:
   - type: table
+    name: Priority list
+    filters:
+      and:
+        - 'status != "done"'
+    sort:
+      - property: priority
+        direction: ASC
+    order:
+      - priority
+      - file.name
+      - status
+      - area
+      - next_step
+      - formula.days_left
+  - type: table
     name: Active
     filters:
       and:
         - 'status == "active"'
     sort:
-      - property: due
+      - property: priority
         direction: ASC
     order:
       - file.name
@@ -28,11 +44,13 @@ views:
       direction: ASC
     order:
       - file.name
+      - priority
       - area
       - due
   - type: table
     name: All projects
     order:
+      - priority
       - file.name
       - status
       - area

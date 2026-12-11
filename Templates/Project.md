@@ -1,6 +1,7 @@
 ---
 type: project
 status: active
+priority: 
 area: 
 due: 
 next_step: 
