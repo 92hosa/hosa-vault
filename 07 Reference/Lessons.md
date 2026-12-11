@@ -19,3 +19,4 @@ updated: 2026-12-10
 - Usage: no screenshots unless Dylan asks. Keep chats short and focused (one job per chat), minimize tool calls and checks. (2026-12-11)
 - Dylan wants solutions, not reasons it can't be done: when something is blocked, find a free workaround and only stop for steps only he can do (accounts, passwords). (2026-12-11)
 - Projects: Dylan likes projects he can pick up and drop, ranked with a `priority` number (1 = main). Hobby work like Arena Rush gets a project too, at a lower priority. (2026-12-11)
+- Usage: Dylan wants to stretch his Claude usage. Suggest Win + H dictation, short Inbox summaries from ChatGPT brainstorms, one job per chat. ChatGPT chats can't be linked. (2026-12-11)

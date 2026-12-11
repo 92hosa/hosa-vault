@@ -4,7 +4,7 @@ status: paused
 priority: 2
 area: Work
 due: 2026-12-24
-next_step: Post #1 (Jmacc stitch with the end card)
+next_step: "Post #1 (Jmacc stitch with the end card)"
 created: 2026-12-10
 ---
 # Scout page (Project #1)
