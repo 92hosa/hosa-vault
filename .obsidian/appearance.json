@@ -1,5 +1,5 @@
 {
-  "showRibbon": false,
+  "showRibbon": true,
   "theme": "obsidian",
   "accentColor": "#8e5cff",
   "enabledCssSnippets": [

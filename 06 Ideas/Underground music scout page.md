@@ -1,14 +1,16 @@
 ---
 type: idea
 area: Work
-status: idea
+status: done
 impact: 4
 urgency: 3
 energy: 5
 effort: 2
 created: 2026-12-10
 ---
-# Underground music scout page
+# UGM Scout Page ★ (idea)
+
+*Now a project: [[UGM Scout Page]].*
 
 **What is it?** A TikTok/IG page (and later a Spotify playlist) where I post the small artists I find before they blow up: a short clip, their name and why they're special. One post a day, made in my 9am–2pm or 5–10pm windows.
 

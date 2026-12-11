@@ -1,7 +1,7 @@
 ---
 type: idea
 area: Work
-status: idea
+status: done
 impact: 2
 urgency: 3
 energy: 4
@@ -27,7 +27,7 @@ created: 2026-12-10
 - **Avoid:** selling accounts or modded money, boosting (bans), "get paid to play" apps (pennies), play-to-earn crypto.
 
 ## Best move now (no new project)
-Use the GTA 6 hype **inside [[Scout page]]**, e.g. "underground artists who belong on GTA 6 radio". Same page, rides the trend, costs nothing.
+Use the GTA 6 hype **inside [[UGM Scout Page]]**, e.g. "underground artists who belong on GTA 6 radio". Same page, rides the trend, costs nothing.
 
 ## When to look again
 When GTA Online 6 or the PC version gets a date, and the scout page has had its Day 14 review.

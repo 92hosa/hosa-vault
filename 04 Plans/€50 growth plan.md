@@ -4,7 +4,7 @@ area: Money
 created: 2026-12-10
 ---
 # €50 growth plan (scout page)
-**Goal:** turn €50 into more than €50 within 1–2 months by growing [[Scout page]] and selling [[Scout page - paid features]]. Not guaranteed. Hosa makes every payment himself.
+**Goal:** turn €50 into more than €50 within 1–2 months by growing [[UGM Scout Page]] and selling [[Scout page - paid features]]. Not guaranteed. Hosa makes every payment himself.
 
 | When | Do | Spend |
 |---|---|---|

@@ -6,8 +6,9 @@ area: Work
 due: 2026-12-24
 next_step: "Post #1 (Jmacc stitch with the end card)"
 created: 2026-12-10
+aliases: [UGM Scout Page ★, Scout page]
 ---
-# Scout page (Project #1)
+# UGM Scout Page ★
 
 ## Goal
 A TikTok page where I post small artists before they blow up, one a day. **2-week goal:** 14 posts, find my format, first 100 followers. **3-month goal:** a page people check for new music, a Spotify playlist, and first paid promo or collab.

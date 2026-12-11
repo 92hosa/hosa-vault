@@ -4,7 +4,7 @@ area: Work
 created: 2026-12-10
 ---
 # Scout page: paid features (start in week 3)
-Start only once the page has 2 weeks of daily posts. Links: [[Scout page]], [[€50 growth plan]].
+Start only once the page has 2 weeks of daily posts. Links: [[UGM Scout Page]], [[€50 growth plan]].
 
 ## Price list (starter, raise it as the page grows)
 | Package | What they get | Price |

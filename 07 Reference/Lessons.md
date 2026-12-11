@@ -27,3 +27,7 @@ updated: 2026-12-10
 - Dylan has two Samsung TVs on the Wi-Fi: his bedroom TV "[TV] Bed room" (UE46F5500, 2013, IP 192.168.1.1, old port-55000 remote) and an S95B at 192.168.1.2. The bedroom one is his. (2026-12-11)
 - TV remote: only Dylan's bedroom TV (UE46F5500). He doesn't want the S95B in the remote at all. (2026-12-11)
 - Dylan's style: loves Jhené Aiko, Y2K (chrome, butterflies, sunset pastels) and anime vibes. Use this for anything made for him personally. (2026-12-11)
+- Dylan prefers keyboard shortcuts over hunting for icons. When pointing him to something on screen, give its exact position, or a hotkey. (2026-12-11)
+- Dylan loves stars (star tattoo on his hand). Use a ★ motif in things made for him. The scout page is called "UGM Scout Page ★". (2026-12-11)
+- Skills Dylan sends: Claude installs clear wins itself, asks only about the few that need his call (caveman + score), and parks the rest in `07 Reference/Skill library.md`. Never make him sit through a long list. (2026-12-11)
+- Gaming-for-money (GTA content) is dropped. Dylan is getting a PC (11 Dec 2026) and wants to explore Roblox games and other PC money ideas. (2026-12-11)

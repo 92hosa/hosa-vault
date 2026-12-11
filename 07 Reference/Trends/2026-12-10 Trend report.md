@@ -5,7 +5,7 @@ created: 2026-12-10
 week: 2026-12-07 to 2026-12-13
 ---
 # Trend report: week of 7 Dec 2026
-*TikTok, Instagram Reels and YouTube Shorts. Live data from vidIQ (TikTok sound chart 26 Nov–9 Dec, Reels and TikTok breakout posts, fastest-growing Shorts) plus trend trackers (Virlo, Trendrole, SocialPilot). Every trend is checked for [[Scout page|@hosaheardit]]: does it fit, is it safe, is it still rising?*
+*TikTok, Instagram Reels and YouTube Shorts. Live data from vidIQ (TikTok sound chart 26 Nov–9 Dec, Reels and TikTok breakout posts, fastest-growing Shorts) plus trend trackers (Virlo, Trendrole, SocialPilot). Every trend is checked for [[UGM Scout Page|@hosaheardit]]: does it fit, is it safe, is it still rising?*
 
 ## This week's trends
 ### TikTok
@@ -78,4 +78,4 @@ week: 2026-12-07 to 2026-12-13
 - [Marvel: Avengers: Doomsday](https://www.marvel.com/movies/avengers-doomsday) · [Grammy 2027 dates](https://www.grammy.com/news/2027-grammys-show-air-date-nominations-announced/) · [BPI: BRITs 2027](https://www.bpi.co.uk/news/13280031) · [NME: Coachella 2027](https://www.nme.com/news/music/coachella-announce-dates-for-2027-and-how-to-get-tickets-3941844) · [Tubefilter: YouTube Partner Program changes](https://www.tubefilter.com/2026/08/10/youtube-partner-program-ad-eligibility-requirements-shorts/)
 - [Hootsuite: 2027 trends](https://www.hootsuite.com/research/social-trends/quiz) · [Adobe: 2026 social trends](https://www.adobe.com/express/learn/blog/2026-social-media-trends)
 
-Back to [[Scout page]]
+Back to [[UGM Scout Page]]

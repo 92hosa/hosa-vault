@@ -1,7 +1,7 @@
 ---
 type: reference
 area: Work
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 # Scout page: artist list
 *From my own TikTok saves (rap and music collections). Follower counts checked 10 Dec 2026. **Check each one is an artist, not a clip page, before posting.***
@@ -19,7 +19,7 @@ updated: 2026-12-10
 | @roess.wav | 3,881 | |
 | @mrchennessy | 4,248 | |
 | @lil_lad_rebel | 5,119 | |
-| @revsboogz | 7,254 | |
+| @revsboogz | 7,300 | re-checked 11 Dec, drafted 11 Dec |
 | @gerald_wicks | 9,105 | |
 
 ## 10k–60k: rising

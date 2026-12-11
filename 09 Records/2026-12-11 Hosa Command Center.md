@@ -24,4 +24,16 @@ Built the [[Command Center]] from the [[Hosa Command Center|brief]]: a local pag
 - [x] Prime Video button added (ID 3201910019365)
 - [x] Found Dylan's own TV: "[TV] Bed room", Samsung UE46F5500 (2013) at 192.168.1.1, old remote protocol on port 55000. The remotes now control only this TV; all S95B code was removed (Dylan only wants his own TV).
 - [ ] Crunchyroll, TikTok and Prime Video can't run on the 2013 bedroom TV (no apps for it). Options: use the S95B, or a streaming stick later.
+- [x] Shortcuts: Ctrl+Alt+H (Windows-wide, opens browser) and Alt+H (inside Obsidian). Turned on Obsidian's ribbon so the rocket icon shows (it was hidden, which is why Dylan couldn't find it).
 - [x] Server starts by itself with Windows (undo: Win + R, shell:startup, delete the shortcut)
+
+## v3 update (11 Dec, afternoon)
+- Cleaner layout: 4 cards plus a dock at the bottom. Removed the ticker, Last chapter card, Vibe card, Y2K Chrome and Neo Tokyo.
+- Scenes now: Sound Bath, Hosa Galaxy, Chilombo (new, original Jhené-style golden-hour island) and Jhené Pics (Dylan's own pics with a vintage film look). Claude still doesn't download celebrity photos, so Dylan saves them from Pinterest into the folder.
+- Dock apps (Pinterest, TikTok, YouTube, Spotify, Instagram, Roblox Create, Claude, ChatGPT), a floating mini screen for TikTok/YouTube links (T) and a small pocket TV remote (R).
+- Star logo and ★ details. "Scout page" renamed to [[UGM Scout Page]] ★ (all links updated). "Make money from gaming" moved to Archive. New idea [[Roblox games]] scored 20.
+- [ ] The "this folder" link (opens the pics folder) only works after the server restarts once (restart the PC, or run `start.bat`)
+- [ ] Dylan: save some Jhené pics from Pinterest into `03 Areas/Command Center/Wallpapers`
+- [ ] Dylan: send the TikTok skill links, and Claude files them in [[Skill library]]
+- v3.1: space intro from the idontvibecode TikTok idea. Galaxy + home planet HOSA, click to dive in and land on the Command Center; small planets for the top projects; 🌌 dock button goes back to space.
+- Skill TikToks (19 links): vidIQ has only 36 credits (refills 16 Dec), and reading TikTok's internal page data got blocked. The plan is a free local reader (yt-dlp + whisper.cpp) once Dylan OKs the download. The link list is saved in [[Skill library]].

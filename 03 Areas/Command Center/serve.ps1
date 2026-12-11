@@ -194,6 +194,10 @@ function Invoke-Route([string]$method, [string]$path, [bool]$local) {
       $list = @(Get-ChildItem -LiteralPath $wd -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(jpe?g|png|webp|gif)$' } | ForEach-Object { 'wp/' + [Uri]::EscapeDataString($_.Name) })
       return @(200, $JT, (Json-Bytes @{ files = $list }))
     }
+    '^openpics$' {
+      if ($method -eq 'POST') { Start-Process explorer.exe (Join-Path $Here 'Wallpapers') }
+      return @(200, $JT, (Json-Bytes @{ ok = $true }))
+    }
     '^wp/(.+)$' {
       $f = Join-Path (Join-Path $Here 'Wallpapers') ([IO.Path]::GetFileName($Matches[1]))
       if (Test-Path -LiteralPath $f) {

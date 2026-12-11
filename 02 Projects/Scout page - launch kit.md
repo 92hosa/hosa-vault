@@ -4,7 +4,7 @@ area: Work
 created: 2026-12-10
 ---
 # Scout page: launch kit
-Everything for day 1 is ready. The only parts left for Hosa are signing up and pressing post. Links back to [[Scout page]].
+Everything for day 1 is ready. The only parts left for Hosa are signing up and pressing post. Links back to [[UGM Scout Page]].
 
 ## Name (handles checked on TikTok, 10 Dec 2026)
 | Name | Handle | Free? |

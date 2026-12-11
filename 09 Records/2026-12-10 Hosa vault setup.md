@@ -17,14 +17,14 @@ Installed Obsidian 1.15.1 and created the Hosa vault. Claude watched 8 TikToks a
 ## Later the same day
 - Onboarding interview done: [[Profile]], [[Money]], [[People]].
 - Read all 462 TikTok collection names plus about 35 sampled videos and comments: [[What Hosa is into]].
-- Picked Project #1: [[Scout page]] (Lock-in score 30). Artist list, first 7 post drafts and a 2-week plan are written.
+- Picked Project #1: [[UGM Scout Page]] (Lock-in score 30). Artist list, first 7 post drafts and a 2-week plan are written.
 - Briefs for the clothing label, own music and the Claude website service; parked dropshipping, Shopify, Roblox and AI agents (see Briefs).
 - [[Savings plan]] drafted. Added Social Media Skills, Marketing and Humanizer to Claude.
 - Wrote [[HANDOVER]] for moving to Claude Code.
 
 ## Moved to Claude Code (evening)
 - Read HANDOVER and checked the whole old chat against the vault. Everything was there apart from costs and suppliers in the [[Clothing label brief]], now added.
-- Daily scheduled task: drafts the day's scout post at ~8:30am into `02 Projects/Scout drafts/` (see [[Scout page]]).
+- Daily scheduled task: drafts the day's scout post at ~8:30am into `02 Projects/Scout drafts/` (see [[UGM Scout Page]]).
 - Offered 9 more plugins for one click (list in [[Claude skills shortlist]]).
 - Still not done by Claude, on purpose: making accounts, storing logins, buying Shopify. Those stay with Hosa.
 
