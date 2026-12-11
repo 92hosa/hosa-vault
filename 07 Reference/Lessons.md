@@ -20,3 +20,6 @@ updated: 2026-12-10
 - Dylan wants solutions, not reasons it can't be done: when something is blocked, find a free workaround and only stop for steps only he can do (accounts, passwords). (2026-12-11)
 - Projects: Dylan likes projects he can pick up and drop, ranked with a `priority` number (1 = main). Hobby work like Arena Rush gets a project too, at a lower priority. (2026-12-11)
 - Usage: Dylan wants to stretch his Claude usage. Suggest Win + H dictation, short Inbox summaries from ChatGPT brainstorms, one job per chat. ChatGPT chats can't be linked. (2026-12-11)
+- Arena Rush is an original game inspired by Gun Bros 2's feel (alien/zombie theme, black hero characters, XP store, skill trees). Claude builds original designs in that vibe, not a 1:1 copy. (2026-12-11)
+- When Dylan is burnt out, give one clear pick and do the work, don't hand him choices. (2026-12-11)
+- Dylan wants his Obsidian to look cool: purple anime space theme ("Hosa Galaxy" snippet). (2026-12-11)

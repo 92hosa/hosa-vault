@@ -2,5 +2,7 @@
   "templater-obsidian",
   "dataview",
   "homepage",
-  "obsidian-git"
+  "obsidian-git",
+  "new-3d-graph",
+  "obsidian-custom-frames"
 ]

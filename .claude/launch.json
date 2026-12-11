@@ -6,6 +6,13 @@
       "runtimeExecutable": "powershell",
       "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\dylan\\Documents\\Hosa Vault\\03 Areas\\Arena Rush game\\tools\\serve.ps1", "-Root", "C:\\Users\\dylan\\Documents\\Hosa Vault\\03 Areas\\Arena Rush game", "-Port", "8765"],
       "port": 8765
+    },
+    {
+      "name": "command-center",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\dylan\\Documents\\Hosa Vault\\03 Areas\\Command Center\\serve.ps1"],
+      "port": 8777,
+      "url": "http://127.0.0.1:8777"
     }
   ]
 }

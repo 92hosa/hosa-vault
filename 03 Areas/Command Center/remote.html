@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hosa TV">
+<meta name="theme-color" content="#0a0418">
+<link rel="manifest" href="remote.webmanifest">
+<title>Hosa TV</title>
+<style>
+:root{--violet:#b388ff;--pink:#ff6ec7;--cyan:#7ee8ff;--good:#6dffb0;--bad:#ff6e8a;--dim:#9b86c9;--line:rgba(179,136,255,.35)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;background:#0a0418;color:#e9dcff;font-family:-apple-system,system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+body{background:radial-gradient(ellipse at 50% -10%,#3a1670 0%,#14072e 45%,#06010f 100%);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 14px)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 15%,#fff6,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#ff6ec788,transparent),radial-gradient(1px 1px at 35% 80%,#7ee8ff88,transparent),radial-gradient(1px 1px at 55% 45%,#fff5,transparent)}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{font-weight:900;letter-spacing:.35em;font-size:15px;background:linear-gradient(90deg,var(--pink),var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.dot.on{background:var(--good);box-shadow:0 0 10px var(--good)}.dot.off{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.row{display:flex;gap:10px;margin-bottom:12px}
+.btn{flex:1;height:54px;border-radius:16px;border:1px solid var(--line);background:rgba(179,136,255,.10);color:#fff;font-size:20px;display:grid;place-items:center;transition:transform .08s,background .15s}
+.btn:active,.btn.hit{transform:scale(.92);background:rgba(255,110,199,.3);border-color:var(--pink)}
+.btn.power{color:var(--bad);border-color:rgba(255,110,199,.5)}
+#pad{position:relative;flex:1;min-height:220px;border-radius:28px;border:1px solid var(--line);background:radial-gradient(circle at 50% 50%,rgba(179,136,255,.16),rgba(10,4,24,.6) 70%);overflow:hidden;margin-bottom:12px;touch-action:none}
+#pad::before{content:"";position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed rgba(126,232,255,.25);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#pad .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:11px;letter-spacing:.2em;color:var(--dim)}
+#pad .arr{position:absolute;color:rgba(233,220,255,.35);font-size:18px}
+.au{top:14px;left:50%;transform:translateX(-50%)}.ad{bottom:30px;left:50%;transform:translateX(-50%)}.al{left:16px;top:50%;transform:translateY(-50%)}.ar{right:16px;top:50%;transform:translateY(-50%)}
+#ring{position:absolute;width:90px;height:90px;border-radius:50%;border:2px solid var(--pink);box-shadow:0 0 30px var(--pink);transform:translate(-50%,-50%) scale(.2);opacity:0;pointer-events:none}
+#ring.go{animation:ping .4s ease-out}
+@keyframes ping{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.app{height:50px;border-radius:14px;border:1px solid;background:rgba(0,0,0,.3);color:#fff;font-weight:700;font-size:13px;letter-spacing:.04em;transition:transform .08s}
+.app:active{transform:scale(.93)}
+#msg{text-align:center;font-size:12px;color:var(--dim);height:16px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header><div class="brand">HOSA TV</div><div class="stat"><span class="dot" id="dot"></span><span id="st">...</span></div></header>
+<div class="row">
+  <button class="btn power" id="pwr">&#9211;</button>
+  <button class="btn" data-k="KEY_HOME">&#8962;</button>
+  <button class="btn" data-k="KEY_RETURN">&#8617;</button>
+</div>
+<div id="pad"><span class="arr au">&#9650;</span><span class="arr ad">&#9660;</span><span class="arr al">&#9664;</span><span class="arr ar">&#9654;</span><div id="ring"></div><div class="hint">SWIPE TO MOVE · TAP FOR OK</div></div>
+<div id="msg"></div>
+<div class="row">
+  <button class="btn" data-k="KEY_VOLDOWN">&#8722;</button>
+  <button class="btn" data-k="KEY_MUTE">&#128263;</button>
+  <button class="btn" data-k="KEY_VOLUP">+</button>
+  <button class="btn" data-k="KEY_PLAY">&#9654;</button>
+  <button class="btn" data-k="KEY_PAUSE">&#10074;&#10074;</button>
+</div>
+<div class="apps" id="apps"></div>
+<script>
+const $ = id => document.getElementById(id);
+const APPS = [['YouTube','111299001912','#ff3b3b'],['Netflix','3201907018807','#e50914'],['Disney+','3201901017640','#3d7bff'],['Apple TV','3201807016597','#bbbbbb'],['Spotify','3201606009684','#1ed760'],['Find TV','scan','#b388ff']];
+$('apps').innerHTML = APPS.map(([n,id,c]) => `<button class="app" data-app="${id}" style="border-color:${c};box-shadow:inset 0 -3px 0 ${c}">${n}</button>`).join('');
+let on = false, busy = false;
+const buzz = () => navigator.vibrate && navigator.vibrate(12);
+function status(t, s){ $('st').textContent = t; $('dot').className = 'dot' + (s === true ? ' on' : s === false ? ' off' : ''); }
+async function call(path, label){
+  buzz(); $('msg').textContent = label || '';
+  try {
+    const r = await fetch('tv/' + path, {method: path === 'scan' ? 'GET' : 'POST'});
+    const j = await r.json();
+    $('msg').textContent = j.ok ? '' : j.msg;
+    if (!j.ok) status('Error', false);
+    return j;
+  } catch(e){ $('msg').textContent = 'PC server not reachable (is the PC on?)'; status('No link', false); }
+}
+async function info(){
+  try { const j = await (await fetch('tv/info')).json(); on = j.ok && j.power === 'on'; status(j.ok ? (on ? 'TV ON' : 'STANDBY') : 'TV OFF', on); }
+  catch(e){ on = false; status('TV OFF', false); }
+}
+document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => call('key/' + b.dataset.k)));
+$('apps').addEventListener('click', e => { const b = e.target.closest('[data-app]'); if (!b) return;
+  if (b.dataset.app === 'scan') call('scan', 'Looking for the TV...').then(info); else call('launch/' + b.dataset.app, 'Opening ' + b.textContent); });
+$('pwr').onclick = async () => { if (on){ await call('key/KEY_POWER'); on = false; status('STANDBY'); } else { await call('wake', 'Waking TV...'); setTimeout(info, 6000); } };
+// swipe pad
+const pad = $('pad'), ring = $('ring'); let sx, sy, st;
+pad.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
+pad.addEventListener('pointerup', e => {
+  const dx = e.clientX - sx, dy = e.clientY - sy, r = pad.getBoundingClientRect();
+  ring.style.left = (e.clientX - r.left) + 'px'; ring.style.top = (e.clientY - r.top) + 'px';
+  ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+  if (Math.hypot(dx, dy) < 18) return call('key/KEY_ENTER');
+  const k = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'KEY_RIGHT' : 'KEY_LEFT') : (dy > 0 ? 'KEY_DOWN' : 'KEY_UP');
+  call('key/' + k);
+});
+info(); setInterval(info, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) info(); });
+</script>
+</body>
+</html>

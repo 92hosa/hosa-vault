@@ -27,7 +27,7 @@
 **Lock-in score** = Impact × Urgency × Energy fit ÷ Effort (each 1–5). 15+ do it now · 6+ schedule it · under 6 park it.
 
 ## Decisions so far
-- Vault is for everything. Project #1 is the **Underground music scout page** (score 30). See `02 Projects/Scout page.md`.
+- Vault is for everything. **Main project (priority 1) since 11 Dec: Arena Rush**, his hobby game (`02 Projects/Arena Rush.md`, game brain `03 Areas/Arena Rush game/CLAUDE.md`). The scout page @hosaheardit is paused at priority 2 (`02 Projects/Scout page.md`). Priorities live in `Bases/Projects.base`.
 - Clothing label "maybe Hosa" is scheduled after savings start (score 8).
 - **Dropshipping, Shopify, Roblox and AI-agent businesses are parked.** Reasons are in `Briefs/Parked ideas.md`. Don't buy Shopify until there's a real product (the clothing drop).
 - Savings plan in `04 Plans/Savings plan.md`. Key action: **apply for a learner permit now**, so the 6-month clock before the test starts.
@@ -40,7 +40,11 @@
 ## Status update (10 Dec 2026, evening, Claude Code)
 Now running in Claude Code. Latest record: `09 Records/2026-12-10 Moved to Claude Code.md`. The scout page is **@hosaheardit (Hosa Heard It)**, faceless: stitch + end card. A daily 8:30 scheduled task (Sonnet) writes the draft and end card into `02 Projects/Scout drafts/`. **Save usage:** start fresh sessions, use Sonnet for routine work (see `07 Reference/How to use Claude cheaply.md`).
 
+## Status update (11 Dec 2026)
+Arena Rush is now priority 1. Hosa HD is a real 3D model in the game (TRELLIS on Hugging Face + Blender, free). Next: Nova HD once `03 Areas/Arena Rush game/assets/reference/nova.png` exists. Project skills in `.claude/skills/`: `/good-morning` (start-of-chat checks) and `/arena-round` (one Arena Rush round). Obsidian has the purple "Hosa Galaxy" theme snippet. Latest record: `09 Records/2026-12-11 Level up pass.md`.
+
 ## Open tasks (pick up here)
+0. Arena Rush: save Nova's reference sheet, then Nova HD in a fresh session (`/arena-round`).
 1. Hosa posts the daily drafts from `02 Projects/Scout drafts/` (method in `02 Projects/Scout page - launch kit.md`).
 2. Week 2: promote the best post. Week 3: paid features. Day 14: review the format.
 3. Hosa claims the Rent Tax Credit on Revenue myAccount and checks his first payslip; update `03 Areas/Money.md`.

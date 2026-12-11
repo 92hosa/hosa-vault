@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOSA // Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --violet:#b388ff; --pink:#ff6ec7; --cyan:#7ee8ff; --deep:#0a0418;
+  --glass:rgba(22,8,48,.55); --line:rgba(179,136,255,.35); --text:#e9dcff; --dim:#9b86c9;
+  --good:#6dffb0; --warn:#ffcf6e; --bad:#ff6e8a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--deep);color:var(--text);font-family:Rajdhani,sans-serif}
+#wall{position:fixed;inset:0;background:url(wallpaper.jpg) center/cover no-repeat;filter:saturate(1.2) brightness(.42) blur(1px);transform:scale(1.04)}
+#wall::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(5,0,15,.85) 100%)}
+#gl{position:fixed;inset:0;mix-blend-mode:screen;cursor:grab}
+#gl:active{cursor:grabbing}
+#scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.clabel{position:absolute;font:700 11px Orbitron;letter-spacing:.3em;text-transform:uppercase;opacity:.75;transform:translate(-50%,-50%);text-shadow:0 0 12px currentColor;white-space:nowrap}
+.slabel{position:absolute;font:600 14px Rajdhani;color:#fff;transform:translate(14px,-50%);text-shadow:0 0 8px #000,0 0 14px var(--violet);white-space:nowrap}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .5s}
+#hud.off{opacity:0}
+#hud.off .panel{pointer-events:none}
+.panel{position:absolute;pointer-events:auto;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);padding:14px 16px;
+  clip-path:polygon(0 14px,14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+  box-shadow:inset 0 0 30px rgba(179,136,255,.12);opacity:0;transform:translateY(12px);animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+.panel::before{content:"";position:absolute;left:0;top:0;width:40%;height:2px;background:linear-gradient(90deg,var(--pink),transparent)}
+.panel::after{content:"";position:absolute;right:0;bottom:0;width:30%;height:2px;background:linear-gradient(270deg,var(--cyan),transparent)}
+@keyframes rise{to{opacity:1;transform:none}}
+.ptitle{font:700 10px Orbitron;letter-spacing:.35em;color:var(--dim);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.ptitle i{width:6px;height:6px;background:var(--pink);box-shadow:0 0 8px var(--pink);display:inline-block;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.25}}
+a.lnk{color:inherit;text-decoration:none;cursor:pointer}
+a.lnk:hover{color:#fff;text-shadow:0 0 10px var(--violet)}
+
+#top{left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:26px;padding:10px 26px;animation-delay:.1s;
+  clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%)}
+#top.panel{transform:translate(-50%,12px)}
+@keyframes riseTop{to{opacity:1;transform:translate(-50%,0)}}
+#top.panel{animation-name:riseTop}
+.brand{font:900 15px Orbitron;letter-spacing:.3em;background:linear-gradient(90deg,var(--pink),var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{display:block;font:500 9px Orbitron;letter-spacing:.5em;color:var(--dim);-webkit-text-fill-color:var(--dim)}
+#clockwrap{position:relative;width:74px;height:74px}
+#clockwrap svg{position:absolute;inset:0}
+#clock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 15px Orbitron}
+#clock small{font:600 9px Rajdhani;letter-spacing:.2em;color:var(--dim)}
+#date{font:600 13px Rajdhani;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);text-align:right}
+#date b{display:block;font:700 18px Rajdhani;color:var(--text);letter-spacing:.08em}
+.stats{display:flex;gap:16px}
+.stat{text-align:center}
+.stat b{display:block;font:700 18px Orbitron;color:#fff;text-shadow:0 0 10px var(--violet)}
+.stat span{font:600 9px Orbitron;letter-spacing:.2em;color:var(--dim)}
+
+#mission{left:18px;top:110px;width:330px;animation-delay:.25s}
+.mname{font:700 22px Orbitron;line-height:1.1;margin-bottom:8px;color:#fff;text-shadow:0 0 18px rgba(255,110,199,.5)}
+.next{border-left:2px solid var(--pink);padding:6px 10px;background:rgba(255,110,199,.07);font-size:15px;line-height:1.3}
+.next em{display:block;font:700 9px Orbitron;letter-spacing:.3em;color:var(--pink);font-style:normal;margin-bottom:3px}
+.queue{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.q{display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 6px;border:1px solid transparent}
+.q:hover{border-color:var(--line);background:rgba(179,136,255,.08)}
+.q .pr{font:700 10px Orbitron;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--violet);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:rgba(179,136,255,.15)}
+.q .st{margin-left:auto;font:600 9px Orbitron;letter-spacing:.15em;color:var(--dim)}
+.q .st.active{color:var(--good)}
+
+#lockin{right:18px;top:110px;width:330px;animation-delay:.35s}
+.idea{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:9px;cursor:pointer}
+.idea .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idea .sc{font:700 13px Orbitron}
+.idea .bar{grid-column:1/3;height:4px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.idea .bar i{position:absolute;left:0;top:0;bottom:0;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.idea .tag{font:700 8px Orbitron;letter-spacing:.2em;margin-left:6px;opacity:.8}
+.now{color:var(--good)} .sch{color:var(--warn)} .park{color:var(--dim)}
+.bnow{background:linear-gradient(90deg,#2affa0,var(--good));box-shadow:0 0 10px var(--good)}
+.bsch{background:linear-gradient(90deg,#ff9f43,var(--warn));box-shadow:0 0 10px var(--warn)}
+.bpark{background:var(--dim)}
+.rec{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.rec .rt{font:700 14px Rajdhani;color:#fff;margin-bottom:4px}
+.rec p{font-size:13px;color:var(--dim);line-height:1.35}
+
+#music{left:18px;bottom:18px;width:360px;animation-delay:.45s}
+#music iframe{width:100%;height:152px;border:0;border-radius:10px;display:block}
+.row{display:flex;gap:6px;margin-top:8px}
+input.f{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);font:500 13px Rajdhani;padding:6px 8px;outline:none}
+input.f:focus{border-color:var(--pink)}
+button.b{background:rgba(179,136,255,.12);border:1px solid var(--line);color:var(--text);font:700 10px Orbitron;letter-spacing:.15em;padding:6px 10px;cursor:pointer;transition:.15s}
+button.b:hover{background:rgba(255,110,199,.25);border-color:var(--pink);box-shadow:0 0 12px rgba(255,110,199,.4)}
+button.b:active{transform:scale(.95)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:10px;margin-left:auto}
+.eq s{width:2px;background:var(--cyan);animation:eq 1s infinite ease-in-out}
+.eq s:nth-child(2){animation-delay:-.3s}.eq s:nth-child(3){animation-delay:-.6s}.eq s:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%,100%{height:2px}50%{height:10px}}
+
+#np{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+#npArt{width:52px;height:52px;object-fit:cover;border:1px solid var(--line);background:rgba(0,0,0,.4);box-shadow:0 0 16px rgba(126,232,255,.3)}
+#npArt:not([src]){visibility:hidden}
+.npTxt{flex:1;min-width:0}
+.npTxt b{display:block;font:700 15px Rajdhani;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npTxt span{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npBar{height:3px;background:rgba(255,255,255,.08);margin-top:5px}
+.npBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--cyan));transition:width 1s linear}
+.npCtl{display:flex;gap:3px}.npCtl .b{padding:5px 6px;font-size:12px}
+#phone{margin-top:10px;font-size:12px;color:var(--dim)}#phone b{color:var(--cyan);user-select:all}
+#tv{right:18px;bottom:18px;width:330px;animation-delay:.55s}
+.tvstat{font-size:13px;color:var(--dim);margin-bottom:10px;display:flex;align-items:center;gap:8px;min-height:18px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.dot.on{background:var(--good);box-shadow:0 0 10px var(--good)} .dot.off{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.tvgrid{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center}
+.dial{position:relative;width:130px;height:130px;border-radius:50%;border:1px solid var(--line);background:radial-gradient(circle,rgba(179,136,255,.18),rgba(0,0,0,.3) 70%);box-shadow:0 0 24px rgba(179,136,255,.25),inset 0 0 20px rgba(0,0,0,.5)}
+.dial::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed rgba(126,232,255,.3);animation:spin 30s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dial button{position:absolute;background:none;border:0;color:var(--text);font-size:16px;cursor:pointer;width:38px;height:38px;border-radius:50%;transition:.15s}
+.dial button:hover{background:rgba(255,110,199,.25);color:#fff;text-shadow:0 0 8px var(--pink)}
+.dial .u{left:46px;top:2px}.dial .d{left:46px;bottom:2px}.dial .l{left:2px;top:46px}.dial .r{right:2px;top:46px}
+.dial .ok{left:40px;top:40px;width:50px;height:50px;border:1px solid var(--pink);font:700 11px Orbitron;box-shadow:0 0 14px rgba(255,110,199,.45)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keys button{padding:7px 0;font-size:14px}
+.apps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.app{flex:1 1 30%;padding:8px 4px;font:700 10px Orbitron;letter-spacing:.08em;border:1px solid var(--line);background:rgba(0,0,0,.25);color:#fff;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);transition:.15s}
+.app:hover{transform:translateY(-2px);filter:brightness(1.3)}
+
+#card{left:50%;bottom:24px;transform:translateX(-50%);width:420px;display:none;animation:none;opacity:1}
+#card.show{display:block}
+#card h3{font:700 18px Orbitron;color:#fff;margin-bottom:4px}
+#card .meta{font-size:13px;color:var(--dim);margin-bottom:10px}
+#card .nb{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;max-height:70px;overflow:auto}
+#card .nb span{font-size:12px;padding:2px 7px;border:1px solid var(--line);cursor:pointer}
+#card .nb span:hover{border-color:var(--pink)}
+
+#search{left:50%;top:112px;transform:translateX(-50%);width:300px;padding:8px 12px;animation-delay:.6s}
+@keyframes riseS{to{opacity:1;transform:translateX(-50%)}}
+#search.panel{animation-name:riseS;transform:translate(-50%,12px)}
+#search input{width:100%}
+#results{margin-top:6px;display:none}
+#results div{padding:4px 6px;font-size:14px;cursor:pointer}
+#results div:hover,#results div.sel{background:rgba(255,110,199,.18)}
+
+#tip{position:fixed;pointer-events:none;padding:5px 10px;background:rgba(10,4,24,.85);border:1px solid var(--line);font:600 13px Rajdhani;display:none;z-index:5}
+#tip small{display:block;color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+#help{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font:600 10px Orbitron;letter-spacing:.2em;color:rgba(155,134,201,.6);pointer-events:none}
+
+/* boot */
+#boot{position:fixed;inset:0;background:#05000f;z-index:20;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .8s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .logo{font:900 44px Orbitron;letter-spacing:.4em;background:linear-gradient(90deg,var(--pink),var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;animation:glitch 2.4s infinite}
+@keyframes glitch{0%,92%,100%{transform:none}93%{transform:translate(3px,-1px) skewX(8deg)}95%{transform:translate(-3px,1px)}}
+#bootlog{margin-top:24px;font:500 13px Orbitron;color:var(--dim);letter-spacing:.15em;min-height:120px;width:460px}
+#bootlog div::before{content:"> ";color:var(--pink)}
+#bootbar{width:460px;height:2px;background:rgba(255,255,255,.08);margin-top:10px}
+#bootbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--cyan));transition:width .4s}
+
+@media (max-width:1100px){#lockin,#tv{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="wall"></div>
+<canvas id="gl"></canvas>
+<div id="scan"></div>
+<div id="labels"></div>
+<div id="tip"></div>
+
+<div id="hud">
+  <div class="panel" id="top">
+    <div class="brand">HOSA<small>COMMAND CENTER</small></div>
+    <div id="clockwrap">
+      <svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="33" fill="none" stroke="rgba(179,136,255,.2)" stroke-width="2"/>
+        <circle id="secarc" cx="37" cy="37" r="33" fill="none" stroke="url(#gr)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="207.3" transform="rotate(-90 37 37)"/>
+        <defs><linearGradient id="gr"><stop offset="0" stop-color="#ff6ec7"/><stop offset="1" stop-color="#7ee8ff"/></linearGradient></defs></svg>
+      <div id="clock">--:--<small>--</small></div>
+    </div>
+    <div id="date"><b>---</b>---</div>
+    <div class="stats">
+      <div class="stat"><b id="sN">0</b><span>STARS</span></div>
+      <div class="stat"><b id="sL">0</b><span>LINKS</span></div>
+      <div class="stat"><b id="sI">0</b><span>IDEAS</span></div>
+    </div>
+  </div>
+
+  <div class="panel" id="search">
+    <input class="f" id="q" placeholder="/  search the galaxy..." autocomplete="off">
+    <div id="results"></div>
+  </div>
+
+  <div class="panel" id="mission">
+    <div class="ptitle"><i></i>MAIN MISSION</div>
+    <div id="mainP"></div>
+    <div class="ptitle" style="margin-top:14px"><i style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></i>QUEUE</div>
+    <div class="queue" id="queue"></div>
+  </div>
+
+  <div class="panel" id="lockin">
+    <div class="ptitle"><i style="background:var(--good);box-shadow:0 0 8px var(--good)"></i>LOCK-IN BOARD</div>
+    <div id="ideas"></div>
+    <div class="rec" id="rec"></div>
+  </div>
+
+  <div class="panel" id="music">
+    <div class="ptitle"><i style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></i>AUDIO DECK <span class="eq"><s></s><s></s><s></s><s></s></span></div>
+    <div id="np">
+      <img id="npArt" alt="">
+      <div class="npTxt"><b id="npT">Not connected</b><span id="npA">Connect Spotify to see what's playing</span>
+        <div class="npBar"><i id="npP"></i></div></div>
+      <div class="npCtl"><button class="b" data-sp="previous">&#9198;</button><button class="b" id="npPlay">&#9199;</button><button class="b" data-sp="next">&#9197;</button></div>
+    </div>
+    <button class="b" id="spConnect" style="width:100%;margin-bottom:8px">CONNECT SPOTIFY</button>
+    <iframe id="sp" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+    <div class="row"><input class="f" id="spurl" placeholder="Paste a Spotify playlist / album link"><button class="b" id="spgo">LOAD</button></div>
+  </div>
+
+  <div class="panel" id="tv">
+    <div class="ptitle"><i style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></i>TV LINK · S95B</div>
+    <div class="tvstat"><span class="dot" id="tvdot"></span><span id="tvmsg">Checking TV...</span></div>
+    <div class="tvgrid">
+      <div class="dial">
+        <button class="u" data-k="KEY_UP">&#9650;</button><button class="d" data-k="KEY_DOWN">&#9660;</button>
+        <button class="l" data-k="KEY_LEFT">&#9664;</button><button class="r" data-k="KEY_RIGHT">&#9654;</button>
+        <button class="ok" data-k="KEY_ENTER">OK</button>
+      </div>
+      <div class="keys">
+        <button class="b" id="pwr" title="Power on / off">&#9211;</button>
+        <button class="b" data-k="KEY_HOME" title="Home">&#8962;</button>
+        <button class="b" data-k="KEY_RETURN" title="Back">&#8617;</button>
+        <button class="b" data-k="KEY_VOLDOWN" title="Volume down">&#128265;</button>
+        <button class="b" data-k="KEY_MUTE" title="Mute">&#128263;</button>
+        <button class="b" data-k="KEY_VOLUP" title="Volume up">&#128266;</button>
+        <button class="b" data-k="KEY_PLAY" title="Play">&#9654;</button>
+        <button class="b" data-k="KEY_PAUSE" title="Pause">&#10074;&#10074;</button>
+        <button class="b" id="tvfind" title="Find TV on Wi-Fi">&#128225;</button>
+      </div>
+    </div>
+    <div class="apps" id="apps"></div>
+    <div id="phone"></div>
+  </div>
+
+  <div class="panel" id="card">
+    <div class="ptitle"><i></i>STAR LOCKED</div>
+    <h3 id="cT"></h3><div class="meta" id="cM"></div>
+    <div class="nb" id="cN"></div>
+    <div class="row"><button class="b" id="cOpen">OPEN IN OBSIDIAN</button><button class="b" id="cClose">RELEASE</button></div>
+  </div>
+</div>
+<div id="help">DRAG ROTATE · SCROLL ZOOM · CLICK STAR · DOUBLE-CLICK OPEN · H HIDE HUD · / SEARCH</div>
+
+<div id="boot"><div class="logo">HOSA</div><div id="bootlog"></div><div id="bootbar"><i></i></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VAULT = 'Hosa Vault';
+const openNote = p => { location.href = 'obsidian://open?vault=' + encodeURIComponent(VAULT) + '&file=' + encodeURIComponent(p); };
+const FALLBACK = ['#ff8ad8','#7ee8ff','#ffd36e','#9d7bff','#6dffb0','#ff9f6e','#c39bff','#6ec3ff','#ff6e8a'];
+
+/* ---------- boot ---------- */
+const bootLines = [];
+function boot(line, pct){ bootLines.push(line); $('bootlog').innerHTML = bootLines.slice(-5).map(l=>`<div>${esc(l)}</div>`).join(''); $('bootbar').firstChild.style.width = pct+'%'; }
+boot('INITIALIZING HOSA OS', 10);
+
+/* ---------- clock ---------- */
+function tick(){
+  const d = new Date();
+  $('clock').innerHTML = d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false}) + `<small>${String(d.getSeconds()).padStart(2,'0')} SEC</small>`;
+  $('date').innerHTML = `<b>${d.toLocaleDateString([], {weekday:'long'})}</b>${d.toLocaleDateString([], {day:'numeric',month:'long',year:'numeric'})}`;
+  $('secarc').style.strokeDashoffset = 207.3 * (1 - (d.getSeconds() + d.getMilliseconds()/1000)/60);
+}
+setInterval(tick, 200); tick();
+
+/* ---------- three scene ---------- */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x000000, 1);
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x000000, 0.0011);
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 1, 5000);
+camera.position.set(0, 260, 520);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .06;
+controls.autoRotate = true; controls.autoRotateSpeed = .35;
+controls.minDistance = 40; controls.maxDistance = 1600;
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.15, .55, .08);
+composer.addPass(bloom);
+
+function glowTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.18,'rgba(255,255,255,.85)');
+  gr.addColorStop(.42,'rgba(255,255,255,.22)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const GLOW = glowTex();
+
+// far starfield
+{
+  const n = 4000, pos = new Float32Array(n*3), col = new Float32Array(n*3);
+  for (let i=0;i<n;i++){
+    const r = 1400 + Math.random()*1800, th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
+    pos.set([r*Math.sin(ph)*Math.cos(th), r*Math.cos(ph), r*Math.sin(ph)*Math.sin(th)], i*3);
+    const c = new THREE.Color().setHSL(.7 + Math.random()*.25, .5, .6 + Math.random()*.4); col.set([c.r,c.g,c.b], i*3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('color', new THREE.BufferAttribute(col,3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({size:3, map:GLOW, vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false})));
+}
+// spiral galaxy dust
+const dust = (() => {
+  const n = 9000, pos = new Float32Array(n*3), col = new Float32Array(n*3);
+  const inner = new THREE.Color('#ff6ec7'), outer = new THREE.Color('#5b3cff');
+  for (let i=0;i<n;i++){
+    const arm = i % 3, r = Math.pow(Math.random(), 1.6) * 520 + 20;
+    const a = arm * Math.PI*2/3 + r * 0.011 + (Math.random()-.5) * (0.9 - r/900);
+    const spread = (Math.random()-.5) * (40 - r*0.04);
+    pos.set([Math.cos(a)*r + spread, (Math.random()-.5) * (60 * Math.exp(-r/200)) - 60, Math.sin(a)*r + spread], i*3);
+    const c = inner.clone().lerp(outer, Math.min(1, r/480)); col.set([c.r,c.g,c.b], i*3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('color', new THREE.BufferAttribute(col,3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({size:4, map:GLOW, vertexColors:true, transparent:true, opacity:.55, depthWrite:false, blending:THREE.AdditiveBlending}));
+  scene.add(p); return p;
+})();
+// core glow
+{
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW, color:'#ff9ae0', transparent:true, opacity:.5, depthWrite:false, blending:THREE.AdditiveBlending}));
+  s.scale.set(260,260,1); s.position.y = -60; scene.add(s);
+}
+
+/* ---------- vault graph ---------- */
+let N = [], L = [], sprites = [], clusters = {}, linkGeo, linkLines, pulses, selected = null, hovered = null, DATA = null;
+const neighbors = new Map();
+const labelBox = $('labels');
+
+function folderColor(f, i){ return (DATA.colors && DATA.colors[f]) || FALLBACK[i % FALLBACK.length]; }
+
+function buildGraph(d){
+  const folders = [...new Set(d.nodes.map(n => n.folder))];
+  folders.forEach((f, i) => {
+    const a = i / folders.length * Math.PI * 2, r = 170 + (i % 2) * 70;
+    clusters[f] = { center: new THREE.Vector3(Math.cos(a)*r, (i%3-1)*35, Math.sin(a)*r), color: new THREE.Color(folderColor(f, i)), hex: folderColor(f, i) };
+    const el = document.createElement('div'); el.className = 'clabel'; el.textContent = f.replace(/^\d+\s*/, ''); el.style.color = clusters[f].hex;
+    labelBox.appendChild(el); clusters[f].el = el;
+  });
+  const deg = new Array(d.nodes.length).fill(0);
+  d.links.forEach(([a,b]) => { deg[a]++; deg[b]++; (neighbors.get(a) || neighbors.set(a,[]).get(a)).push(b); (neighbors.get(b) || neighbors.set(b,[]).get(b)).push(a); });
+  const mainPath = d.projects.find(p => p.priority === 1)?.path;
+  N = d.nodes.map((n, i) => {
+    const c = clusters[n.folder];
+    const size = 7 + Math.sqrt(deg[i]) * 4 + (n.id === mainPath ? 10 : 0) + (n.id === '00 Home' ? 8 : 0);
+    const mat = new THREE.SpriteMaterial({map:GLOW, color:c.color.clone().lerp(new THREE.Color('#fff'), .25), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending});
+    const s = new THREE.Sprite(mat); s.scale.set(size, size, 1); s.userData.i = i; scene.add(s); sprites.push(s);
+    const p = c.center.clone().add(new THREE.Vector3((Math.random()-.5)*80, (Math.random()-.5)*80, (Math.random()-.5)*80));
+    s.position.copy(p);
+    return { ...n, i, deg: deg[i], size, pos: p, vel: new THREE.Vector3(), sprite: s, phase: Math.random()*6.28 };
+  });
+  L = d.links;
+  linkGeo = new THREE.BufferGeometry();
+  const lp = new Float32Array(L.length*6), lc = new Float32Array(L.length*6);
+  L.forEach(([a,b], k) => { const ca = clusters[N[a].folder].color, cb = clusters[N[b].folder].color; lc.set([ca.r,ca.g,ca.b,cb.r,cb.g,cb.b], k*6); });
+  linkGeo.setAttribute('position', new THREE.BufferAttribute(lp,3));
+  linkGeo.setAttribute('color', new THREE.BufferAttribute(lc,3));
+  linkLines = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, opacity:.32, depthWrite:false, blending:THREE.AdditiveBlending}));
+  scene.add(linkLines);
+  // energy pulses travelling along links
+  const pc = Math.min(80, L.length);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pc*3),3));
+  pulses = new THREE.Points(pg, new THREE.PointsMaterial({size:6, map:GLOW, color:'#ffffff', transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+  pulses.userData.list = Array.from({length:pc}, () => ({ k: Math.floor(Math.random()*L.length), t: Math.random(), sp: .004 + Math.random()*.01, dir: Math.random()<.5 }));
+  if (L.length) scene.add(pulses);
+  // labels for big stars
+  N.filter(n => n.deg >= 5 || n.id === mainPath).forEach(n => { const el = document.createElement('div'); el.className = 'slabel'; el.style.opacity = .7; el.style.fontSize = '12px'; el.textContent = n.name; labelBox.appendChild(el); n.el = el; });
+}
+
+const tmp = new THREE.Vector3();
+let heat = 1;
+function simulate(){
+  heat = Math.max(.08, heat * .995);
+  for (let i=0;i<N.length;i++){
+    const a = N[i];
+    for (let j=i+1;j<N.length;j++){
+      const b = N[j]; tmp.subVectors(a.pos, b.pos);
+      const d2 = Math.max(tmp.lengthSq(), 30), f = 1400 / d2;
+      tmp.multiplyScalar(f / Math.sqrt(d2)); a.vel.add(tmp); b.vel.sub(tmp);
+    }
+    tmp.subVectors(clusters[a.folder].center, a.pos).multiplyScalar(.006); a.vel.add(tmp);
+  }
+  for (const [x,y] of L){
+    const a = N[x], b = N[y]; tmp.subVectors(b.pos, a.pos);
+    const len = tmp.length() || 1, f = (len - 45) * .012 / len;
+    tmp.multiplyScalar(f); a.vel.add(tmp); b.vel.sub(tmp);
+  }
+  for (const n of N){ n.vel.multiplyScalar(.82); n.vel.clampLength(0, 6); n.pos.addScaledVector(n.vel, heat); n.sprite.position.copy(n.pos); }
+  const lp = linkGeo.attributes.position.array;
+  L.forEach(([a,b], k) => { const p = N[a].pos, q = N[b].pos; lp[k*6]=p.x; lp[k*6+1]=p.y; lp[k*6+2]=p.z; lp[k*6+3]=q.x; lp[k*6+4]=q.y; lp[k*6+5]=q.z; });
+  linkGeo.attributes.position.needsUpdate = true;
+  for (const f of Object.keys(clusters)){ // cluster centres follow their members
+    const m = N.filter(n => n.folder === f); if (!m.length) continue;
+    tmp.set(0,0,0); m.forEach(n => tmp.add(n.pos)); tmp.divideScalar(m.length); clusters[f].label = tmp.clone();
+  }
+}
+
+function stepPulses(){
+  if (!pulses || !L.length) return;
+  const arr = pulses.geometry.attributes.position.array;
+  pulses.userData.list.forEach((p, i) => {
+    p.t += p.sp; if (p.t > 1){ p.t = 0; p.k = Math.floor(Math.random()*L.length); p.dir = Math.random()<.5; }
+    const [a,b] = L[p.k], A = N[p.dir?a:b].pos, B = N[p.dir?b:a].pos;
+    arr[i*3] = A.x + (B.x-A.x)*p.t; arr[i*3+1] = A.y + (B.y-A.y)*p.t; arr[i*3+2] = A.z + (B.z-A.z)*p.t;
+  });
+  pulses.geometry.attributes.position.needsUpdate = true;
+}
+
+function project(v, el, offscreenHide = true){
+  tmp.copy(v).project(camera);
+  const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
+  el.style.display = vis || !offscreenHide ? '' : 'none';
+  el.style.left = (tmp.x*.5+.5)*innerWidth + 'px'; el.style.top = (-tmp.y*.5+.5)*innerHeight + 'px';
+}
+
+/* ---------- interaction ---------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let fly = null, downAt = null;
+function pick(e){
+  mouse.set(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(sprites)[0];
+  return hit ? N[hit.object.userData.i] : null;
+}
+canvas.addEventListener('pointermove', e => {
+  const n = pick(e); hovered = n;
+  const tip = $('tip');
+  if (n){ tip.style.display = 'block'; tip.style.left = e.clientX+14+'px'; tip.style.top = e.clientY+10+'px'; tip.innerHTML = `${esc(n.name)}<small>${esc(n.folder)} · ${n.deg} links</small>`; canvas.style.cursor = 'pointer'; }
+  else { tip.style.display = 'none'; canvas.style.cursor = ''; }
+});
+canvas.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 5) return;
+  const n = pick(e); if (n) select(n); else release();
+});
+canvas.addEventListener('dblclick', e => { const n = pick(e); if (n) openNote(n.id); });
+
+function select(n){
+  selected = n; controls.autoRotate = false;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  fly = { t:0, fromP: camera.position.clone(), fromT: controls.target.clone(), toT: n.pos.clone(), toP: n.pos.clone().add(dir.multiplyScalar(110)) };
+  $('cT').textContent = n.name;
+  $('cM').textContent = `${n.folder}${n.type ? ' · ' + n.type : ''} · ${n.deg} links`;
+  $('cN').innerHTML = (neighbors.get(n.i) || []).map(j => `<span data-j="${j}">${esc(N[j].name)}</span>`).join('') || '<span style="opacity:.6">No links yet: a lonely star</span>';
+  $('card').classList.add('show');
+}
+function release(){ selected = null; $('card').classList.remove('show'); controls.autoRotate = true; }
+$('cN').addEventListener('click', e => { const j = e.target.dataset.j; if (j != null) select(N[+j]); });
+$('cOpen').onclick = () => selected && openNote(selected.id);
+$('cClose').onclick = release;
+
+// search
+const q = $('q'), res = $('results'); let hits = [], hi = 0;
+function renderHits(){ res.style.display = hits.length ? 'block' : 'none'; res.innerHTML = hits.map((n,k) => `<div class="${k===hi?'sel':''}" data-k="${k}">${esc(n.name)} <span style="color:var(--dim);font-size:11px">${esc(n.folder)}</span></div>`).join(''); }
+q.addEventListener('input', () => { const s = q.value.trim().toLowerCase(); hi = 0; hits = s ? N.filter(n => n.name.toLowerCase().includes(s)).slice(0,6) : []; renderHits(); });
+q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown'){ hi = Math.min(hi+1, hits.length-1); renderHits(); e.preventDefault(); }
+  if (e.key === 'ArrowUp'){ hi = Math.max(hi-1, 0); renderHits(); e.preventDefault(); }
+  if (e.key === 'Enter' && hits[hi]){ select(hits[hi]); hits = []; renderHits(); q.blur(); }
+  if (e.key === 'Escape'){ q.value=''; hits=[]; renderHits(); q.blur(); }
+});
+res.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k != null){ select(hits[+k]); hits=[]; renderHits(); } });
+addEventListener('keydown', e => {
+  if (document.activeElement.tagName === 'INPUT') return;
+  if (e.key === '/'){ q.focus(); e.preventDefault(); }
+  if (e.key === 'h' || e.key === 'H') $('hud').classList.toggle('off');
+  if (e.key === 'Escape') release();
+});
+
+/* ---------- render loop ---------- */
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if (N.length){ simulate(); stepPulses(); }
+  dust.rotation.y = t * .015;
+  for (const n of N){
+    const near = selected && (n === selected || (neighbors.get(selected.i) || []).includes(n.i));
+    const dim = selected && !near ? .25 : 1;
+    const k = n.size * (1 + Math.sin(t*2 + n.phase)*.12) * (n === hovered || n === selected ? 1.7 : 1);
+    n.sprite.scale.set(k, k, 1); n.sprite.material.opacity = dim;
+    if (n.el) project(n.pos, n.el);
+  }
+  if (linkLines) linkLines.material.opacity = selected ? .18 : .32;
+  for (const f in clusters) if (clusters[f].label) project(clusters[f].label.clone().add(new THREE.Vector3(0, 55, 0)), clusters[f].el);
+  if (fly){
+    fly.t = Math.min(1, fly.t + .025); const e = 1 - Math.pow(1 - fly.t, 3);
+    camera.position.lerpVectors(fly.fromP, fly.toP, e); controls.target.lerpVectors(fly.fromT, fly.toT, e);
+    if (fly.t >= 1) fly = null;
+  } else if (selected){ controls.target.lerp(selected.pos, .1); }
+  controls.update();
+  composer.render();
+}
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+
+/* ---------- HUD data ---------- */
+function band(s){ return s >= 15 ? ['now','DO NOW','bnow'] : s >= 6 ? ['sch','SCHEDULE','bsch'] : ['park','PARK','bpark']; }
+function renderHud(d){
+  $('sN').textContent = d.nodes.length; $('sL').textContent = d.links.length; $('sI').textContent = d.ideas.length;
+  const main = d.projects.find(p => p.priority === 1) || d.projects[0];
+  $('mainP').innerHTML = main ? `<a class="lnk mname" data-p="${esc(main.path)}">${esc(main.name)}</a>
+    <div class="next"><em>NEXT STEP</em>${esc(main.next_step || 'No next step set')}</div>` : '<div class="next">No projects yet</div>';
+  $('queue').innerHTML = d.projects.filter(p => p !== main).map(p => `<a class="lnk q" data-p="${esc(p.path)}"><span class="pr">${p.priority || '-'}</span><span>${esc(p.name)}</span><span class="st ${esc(p.status)}">${esc((p.status||'').toUpperCase())}</span></a>`).join('') || '<div class="q" style="color:var(--dim)">Queue empty</div>';
+  const top = d.ideas.slice(0, 6);
+  $('ideas').innerHTML = top.map(i => { const [c,t,b] = band(i.score); return `<div class="idea lnk" data-p="${esc(i.path)}" title="Impact ${i.impact} × Urgency ${i.urgency} × Energy ${i.energy} ÷ Effort ${i.effort}">
+    <span class="nm">${esc(i.name)}<span class="tag ${c}">${t}</span></span><span class="sc ${c}">${i.score}</span>
+    <span class="bar"><i class="${b}" data-w="${Math.min(100, i.score/25*100)}"></i></span></div>`; }).join('') || '<div style="color:var(--dim)">No ideas filed yet</div>';
+  requestAnimationFrame(() => document.querySelectorAll('.idea .bar i').forEach(el => el.style.width = el.dataset.w + '%'));
+  const r = d.record;
+  $('rec').innerHTML = r ? `<div class="ptitle"><i style="background:var(--violet);box-shadow:0 0 8px var(--violet)"></i>LAST TRANSMISSION</div>
+    <a class="lnk rt" data-p="${esc(r.path)}">${esc(r.name)}</a><p>${esc(r.snippet)}</p>` : '';
+}
+document.addEventListener('click', e => { const p = e.target.closest('[data-p]'); if (p) openNote(p.dataset.p); });
+
+async function load(first){
+  const d = await (await fetch('data.json')).json();
+  DATA = d;
+  if (first){
+    boot(`MAPPING ${d.nodes.length} STARS`, 45);
+    buildGraph(d);
+    boot(`LINKING ${d.links.length} CONSTELLATIONS`, 70);
+  }
+  renderHud(d);
+}
+
+/* ---------- music ---------- */
+const DEFAULT_SP = 'playlist/37i9dQZF1DWWQRwui0ExPn';
+function setSpotify(ref){ $('sp').src = `https://open.spotify.com/embed/${ref}?utm_source=generator&theme=0`; localStorage.setItem('hosa.sp', ref); }
+setSpotify(localStorage.getItem('hosa.sp') || DEFAULT_SP);
+$('spgo').onclick = () => {
+  const m = $('spurl').value.match(/(playlist|album|track|artist|show|episode)[\/:]([A-Za-z0-9]+)/);
+  if (m){ setSpotify(`${m[1]}/${m[2]}`); $('spurl').value = ''; } else $('spurl').placeholder = 'That is not a Spotify link';
+};
+
+/* ---------- Spotify now playing (PKCE: only a Client ID, no secret) ---------- */
+const CFG = await fetch('config').then(r => r.json()).catch(() => ({}));
+if (CFG.phone) $('phone').innerHTML = `Phone remote: <b>${esc(CFG.phone)}</b>`;
+const SP_REDIRECT = location.origin + '/';
+const SP_SCOPES = 'user-read-currently-playing user-read-playback-state user-modify-playback-state';
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function spConnect(){
+  if (!CFG.spotify_client_id) { $('npA').textContent = 'Spotify app not set up yet'; return; }
+  if (location.hostname !== '127.0.0.1') { location.href = 'http://127.0.0.1:' + location.port + '/'; return; }
+  const v = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  localStorage.setItem('hosa.spv', v);
+  const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({response_type:'code', client_id:CFG.spotify_client_id, scope:SP_SCOPES, redirect_uri:SP_REDIRECT, code_challenge_method:'S256', code_challenge:ch});
+}
+async function spToken(params){
+  const r = await fetch('https://accounts.spotify.com/api/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({client_id:CFG.spotify_client_id, ...params})});
+  const j = await r.json(); if (!j.access_token) throw new Error(j.error_description || 'token failed');
+  localStorage.setItem('hosa.spt', JSON.stringify({a:j.access_token, r:j.refresh_token || JSON.parse(localStorage.getItem('hosa.spt')||'{}').r, exp:Date.now() + (j.expires_in-60)*1000}));
+}
+async function spAccess(){
+  let t = JSON.parse(localStorage.getItem('hosa.spt') || 'null'); if (!t) return null;
+  if (Date.now() > t.exp){ try { await spToken({grant_type:'refresh_token', refresh_token:t.r}); t = JSON.parse(localStorage.getItem('hosa.spt')); } catch(e){ localStorage.removeItem('hosa.spt'); return null; } }
+  return t.a;
+}
+async function spApi(path, method='GET'){
+  const a = await spAccess(); if (!a) return null;
+  const r = await fetch('https://api.spotify.com/v1/me/player' + path, {method, headers:{Authorization:'Bearer ' + a}});
+  return r.status === 200 ? r.json() : {status:r.status};
+}
+let spPlaying = false;
+async function spPoll(){
+  const j = await spApi('');
+  $('spConnect').style.display = j ? 'none' : '';
+  if (!j) return;
+  if (!j.item){ $('npT').textContent = 'Nothing playing'; $('npA').textContent = 'Start Spotify on any device'; $('npArt').removeAttribute('src'); return; }
+  spPlaying = j.is_playing;
+  $('npT').textContent = j.item.name;
+  $('npA').textContent = (j.item.artists || j.item.show && [j.item.show] || []).map(a => a.name).join(', ') + (j.device ? ' · ' + j.device.name : '');
+  const img = (j.item.album || j.item).images?.[0]?.url; if (img && $('npArt').src !== img) $('npArt').src = img;
+  $('npP').style.width = (j.progress_ms / j.item.duration_ms * 100) + '%';
+  $('npPlay').innerHTML = spPlaying ? '&#10074;&#10074;' : '&#9654;';
+}
+$('spConnect').onclick = spConnect;
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = async () => { await spApi('/' + b.dataset.sp, 'POST'); setTimeout(spPoll, 400); });
+$('npPlay').onclick = async () => { await spApi(spPlaying ? '/pause' : '/play', 'PUT'); setTimeout(spPoll, 400); };
+{
+  const code = new URLSearchParams(location.search).get('code');
+  if (code){ history.replaceState(null, '', '/'); try { await spToken({grant_type:'authorization_code', code, redirect_uri:SP_REDIRECT, code_verifier:localStorage.getItem('hosa.spv')}); } catch(e){ $('npA').textContent = 'Spotify login failed: ' + e.message; } }
+  spPoll(); setInterval(spPoll, 4000);
+}
+
+/* ---------- TV ---------- */
+const APPS = [
+  ['YouTube','111299001912','#ff3b3b'], ['Netflix','3201907018807','#e50914'], ['Disney+','3201901017640','#3d7bff'],
+  ['Apple TV','3201807016597','#c9c9c9'], ['Spotify','3201606009684','#1ed760'],
+];
+$('apps').innerHTML = APPS.map(([n,id,c]) => `<button class="app" data-app="${id}" style="box-shadow:inset 0 -2px 0 ${c};border-color:${c}66">${n}</button>`).join('');
+let tvOn = false;
+function tvStatus(msg, state){ $('tvmsg').textContent = msg; $('tvdot').className = 'dot' + (state === true ? ' on' : state === false ? ' off' : ''); }
+async function tvCall(path, label){
+  tvStatus(label + '...');
+  try {
+    const r = await fetch('tv/' + path, {method: path === 'scan' || path === 'info' ? 'GET' : 'POST'});
+    const j = await r.json();
+    tvStatus(j.ok ? (j.msg || 'Done') : j.msg, j.ok ? true : false);
+    return j;
+  } catch(e){ tvStatus('Server not reachable', false); }
+}
+async function tvInfo(){
+  try {
+    const j = await (await fetch('tv/info')).json();
+    tvOn = j.ok && j.power === 'on';
+    if (j.ok) tvStatus(`${j.name || 'TV'} · ${j.power === 'on' ? 'ON' : 'STANDBY'}${j.paired ? '' : ' · first button press asks "Allow?" on TV'}`, j.power === 'on');
+    else tvStatus('TV offline. Press power or the radar to find it.', false);
+  } catch(e){ tvStatus('TV offline. Press power or the radar to find it.', false); }
+}
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tvCall('key/' + b.dataset.k, b.title || b.dataset.k.replace('KEY_','')));
+$('apps').onclick = e => { const b = e.target.closest('[data-app]'); if (b) tvCall('launch/' + b.dataset.app, 'Launching ' + b.textContent); };
+$('pwr').onclick = async () => { if (tvOn) { await tvCall('key/KEY_POWER', 'Power off'); tvOn = false; } else { await tvCall('wake', 'Waking TV'); setTimeout(tvInfo, 6000); } };
+$('tvfind').onclick = async () => { await tvCall('scan', 'Scanning Wi-Fi for the TV'); tvInfo(); };
+tvInfo(); setInterval(tvInfo, 30000);
+
+/* ---------- go ---------- */
+try {
+  await load(true);
+  boot('WELCOME BACK, HOSA', 100);
+} catch(e){
+  boot('VAULT OFFLINE: start the server with start.bat', 100);
+}
+animate();
+setTimeout(() => $('boot').classList.add('gone'), 1300);
+setInterval(() => load(false).catch(()=>{}), 60000);
+</script>
+</body>
+</html>
