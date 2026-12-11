@@ -6,7 +6,50 @@
   "hideUnresolved": false,
   "showOrphans": true,
   "collapse-color-groups": true,
-  "colorGroups": [{"query":"path:\"02 Projects\"","color":{"a":1,"rgb":16740039}},{"query":"path:\"03 Areas\"","color":{"a":1,"rgb":11766015}},{"query":"path:\"06 Ideas\"","color":{"a":1,"rgb":8255999}},{"query":"path:\"09 Records\"","color":{"a":1,"rgb":7163028}},{"query":"path:\"About Me\"","color":{"a":1,"rgb":16765806}},{"query":"path:Daily","color":{"a":1,"rgb":9330943}}],
+  "colorGroups": [
+    {
+      "query": "path:\"02 Projects\"",
+      "color": {
+        "a": 1,
+        "rgb": 16740039
+      }
+    },
+    {
+      "query": "path:\"03 Areas\"",
+      "color": {
+        "a": 1,
+        "rgb": 11766015
+      }
+    },
+    {
+      "query": "path:\"06 Ideas\"",
+      "color": {
+        "a": 1,
+        "rgb": 8255999
+      }
+    },
+    {
+      "query": "path:\"09 Records\"",
+      "color": {
+        "a": 1,
+        "rgb": 7163028
+      }
+    },
+    {
+      "query": "path:\"About Me\"",
+      "color": {
+        "a": 1,
+        "rgb": 16765806
+      }
+    },
+    {
+      "query": "path:Daily",
+      "color": {
+        "a": 1,
+        "rgb": 9330943
+      }
+    }
+  ],
   "collapse-display": true,
   "showArrow": false,
   "textFadeMultiplier": -1,
@@ -17,6 +60,6 @@
   "repelStrength": 14,
   "linkStrength": 1,
   "linkDistance": 120,
-  "scale": 1,
+  "scale": 0.24797798740236435,
   "close": true
 }

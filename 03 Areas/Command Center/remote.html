@@ -59,7 +59,7 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 <div class="apps" id="apps"></div>
 <script>
 const $ = id => document.getElementById(id);
-const APPS = [['YouTube','111299001912','#ff3b3b'],['Netflix','3201907018807','#e50914'],['Disney+','3201901017640','#3d7bff'],['Apple TV','3201807016597','#bbbbbb'],['Spotify','3201606009684','#1ed760'],['Find TV','scan','#b388ff']];
+const APPS = [['YouTube','111299001912','#ff3b3b'],['Netflix','3201907018807','#e50914'],['Disney+','3201901017640','#3d7bff'],['Apple TV','3201807016597','#bbbbbb'],['Spotify','3201606009684','#1ed760'], ['Prime Video','3201910019365','#00a8e1'],['Find TV','scan','#b388ff']];
 $('apps').innerHTML = APPS.map(([n,id,c]) => `<button class="app" data-app="${id}" style="border-color:${c};box-shadow:inset 0 -3px 0 ${c}">${n}</button>`).join('');
 let on = false, busy = false;
 const buzz = () => navigator.vibrate && navigator.vibrate(12);

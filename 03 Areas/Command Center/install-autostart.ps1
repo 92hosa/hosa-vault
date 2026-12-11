@@ -4,9 +4,9 @@ $startup = [Environment]::GetFolderPath('Startup')
 $lnk = Join-Path $startup 'Hosa Command Center.lnk'
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
 $s.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$s.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File `"$PSScriptRoot\serve.ps1`""
+$s.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSScriptRoot\keep-alive.ps1`""
 $s.WorkingDirectory = $PSScriptRoot
-$s.WindowStyle = 7
+$s.WindowStyle = 7  # minimized
 $s.Description = 'Hosa Command Center server'
 $s.Save()
 Write-Host "Auto-start installed: $lnk" -ForegroundColor Magenta

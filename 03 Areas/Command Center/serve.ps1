@@ -272,6 +272,7 @@ while ($true) {
       $parts = $first.Split(' ')
       $path = [Uri]::UnescapeDataString(($parts[1] -split '\?')[0].TrimStart('/'))
       $local = [Net.IPAddress]::IsLoopback($client.Client.RemoteEndPoint.Address)
+      Write-Host ("{0:HH:mm:ss} {1} /{2}" -f (Get-Date), $parts[0], $path) -ForegroundColor DarkGray
       try { $res = Invoke-Route $parts[0] $path $local }
       catch { $res = @(500, $JT, (Json-Bytes @{ ok = $false; msg = "$($_.Exception.Message)" })) }
       Write-Resp $stream $res[0] $res[1] ([byte[]]$res[2])

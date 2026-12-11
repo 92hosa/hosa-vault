@@ -1,1 +1,1 @@
-{"frames":[{"url":"http://127.0.0.1:8777/","displayName":"Hosa Command Center","icon":"rocket","hideOnMobile":true,"addRibbonIcon":true,"openInCenter":true,"zoomLevel":1,"forceIframe":false,"customCss":"","customJs":""}],"padding":0}
+{"frames":[{"url":"http://127.0.0.1:8777/","displayName":"Hosa Command Center","icon":"rocket","hideOnMobile":true,"addRibbonIcon":true,"openInCenter":true,"zoomLevel":1,"forceIframe":true,"customCss":"","customJs":""}],"padding":0}

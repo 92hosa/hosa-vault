@@ -23,3 +23,4 @@ updated: 2026-12-10
 - Arena Rush is an original game inspired by Gun Bros 2's feel (alien/zombie theme, black hero characters, XP store, skill trees). Claude builds original designs in that vibe, not a 1:1 copy. (2026-12-11)
 - When Dylan is burnt out, give one clear pick and do the work, don't hand him choices. (2026-12-11)
 - Dylan wants his Obsidian to look cool: purple anime space theme ("Hosa Galaxy" snippet). (2026-12-11)
+- Records are automatic: Claude saves or updates a short record per topic when a task is done, without asking. Dylan doesn't want to say "save a record". (2026-12-11)

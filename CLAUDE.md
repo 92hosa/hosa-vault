@@ -27,16 +27,17 @@ Impact × Urgency × Energy fit ÷ Effort. 15+ do it now, 6+ schedule it, under 
 
 ## Rules
 - Link related notes with [[wikilinks]] and keep properties consistent so the Bases views work.
-- After a meaningful chat, offer to save a record to `09 Records/`.
+- Save records yourself, never ask: when a task in a chat is finished (something built, decided or changed), write or update a short record in `09 Records/` (use `Templates/Record.md`: summary, decisions, follow-ups). One record per topic: if a record on the same topic exists, update it instead of making a new one.
 - Use the Obsidian skills (official Obsidian plugin for Claude) for Obsidian Markdown, Bases and Canvas syntax.
 - Never delete notes without asking.
 - Projects have a `priority` number (1 = top). Priority 1 is the main project (currently: `02 Projects/Arena Rush.md`); the others are paused or hobby projects Dylan can pick up and drop any time (e.g. `02 Projects/Scout page.md`). Check the Priority list in `Bases/Projects.base` at the start of a session. New ideas go to the Inbox or Ideas with a Lock-in score, not straight into action.
 - Arena Rush game: start by reading `03 Areas/Arena Rush game/CLAUDE.md` (the game brain). No screenshots unless asked.
 - What Claude can do with Dylan's OK (asked each time, in chat): create an account (Dylan types the password and any verification code), buy something after confirming the item and total, send a message, publish or post.
 - What Claude never does, even with permission: type or store passwords, solve CAPTCHAs, click Windows "allow changes" (UAC) prompts, or trade stocks or crypto. Dylan does those himself.
+- When Dylan opens a chat about a topic, first look for that topic's latest record in `09 Records/` and its open follow-ups, and carry on from there.
 
 ## Learning loop (so Dylan never repeats himself)
 - When Dylan corrects you, states a preference or a fact about himself, add one line to `07 Reference/Lessons.md` (or the right note in `About Me/`) before the session ends. Read `Lessons.md` at the start of every session.
 - When a task repeats 3+ times, suggest turning it into a skill (skill-creator).
 - Never ask Dylan something the vault already answers. Look first.
-- At the start of a session, check `09 Records/Session logs/` for logs with `summarized: false` (except the current session's). For each: add anything important to the right notes and `07 Reference/Lessons.md`, then set `summarized: true`. Keep it quick; skip small talk.
+- At the start of a session, check `09 Records/Session logs/` for logs with `summarized: false` (except the current session's). For each: make sure a short record exists for its topic in `09 Records/` (create or update it), add anything important to the right notes and `07 Reference/Lessons.md`, then set `summarized: true`. Keep it quick; skip small talk.

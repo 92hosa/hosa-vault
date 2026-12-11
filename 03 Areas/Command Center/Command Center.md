@@ -8,7 +8,7 @@ created: 2026-12-11
 Jarvis-style dashboard for the vault, built from [[Hosa Command Center|the brief]].
 
 ## Start it
-Double-click `start.bat` in this folder (in File Explorer). A small window opens (the server) and the browser opens `http://127.0.0.1:8777`. Close the small window to stop it. Inside Obsidian: start the server, then click the rocket icon in the left ribbon (Custom Frames plugin).
+It starts by itself, hidden, when the PC turns on (`keep-alive.ps1` restarts it if it ever stops; log in `server.log`). Open `http://127.0.0.1:8777` in a browser, or click the rocket icon in Obsidian. If the Obsidian tab is white, click the round-arrow reload button at the top right of the tab. To start it by hand: double-click `start.bat`. To turn auto-start off: Win + R, `shell:startup`, delete "Hosa Command Center".
 
 ## Phone remote
 With the server running, open the phone link shown in the server window and on the TV panel (looks like `http://192.168.1.x:8777/remote`) in Safari on the same Wi-Fi, then Share > Add to Home Screen. Swipe the pad to move, tap for OK. Works without Claude or Obsidian, but the PC must be on with the server running. For when the PC is off, Samsung SmartThings is the official free remote app.

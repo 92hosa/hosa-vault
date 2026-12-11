@@ -217,7 +217,7 @@ button.b:active{transform:scale(.95)}
   </div>
 
   <div class="panel" id="tv">
-    <div class="ptitle"><i style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></i>TV LINK · S95B</div>
+    <div class="ptitle"><i style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></i>TV LINK <span id="tvname"></span></div>
     <div class="tvstat"><span class="dot" id="tvdot"></span><span id="tvmsg">Checking TV...</span></div>
     <div class="tvgrid">
       <div class="dial">
@@ -602,17 +602,31 @@ $('npPlay').onclick = async () => { await spApi(spPlaying ? '/pause' : '/play', 
 }
 
 /* ---------- TV ---------- */
-const APPS = [
-  ['YouTube','111299001912','#ff3b3b'], ['Netflix','3201907018807','#e50914'], ['Disney+','3201901017640','#3d7bff'],
-  ['Apple TV','3201807016597','#c9c9c9'], ['Spotify','3201606009684','#1ed760'],
-];
-$('apps').innerHTML = APPS.map(([n,id,c]) => `<button class="app" data-app="${id}" style="box-shadow:inset 0 -2px 0 ${c};border-color:${c}66">${n}</button>`).join('');
+// Two TVs: 'main' = S95B (new API), 'bed' = Bed room UE46F5500 (2013, old remote API)
+const TVS = {
+  main: { label:'S95B', base:'tv/', apps:[
+    ['YouTube','111299001912','#ff3b3b'], ['Netflix','3201907018807','#e50914'], ['Disney+','3201901017640','#3d7bff'],
+    ['Apple TV','3201807016597','#c9c9c9'], ['Spotify','3201606009684','#1ed760'], ['Prime Video','3201910019365','#00a8e1']] },
+  bed: { label:'BED ROOM', base:'tv2/', map:{KEY_HOME:'KEY_CONTENT', KEY_POWER:'KEY_POWEROFF'}, apps:[
+    ['Smart Hub','KEY_CONTENT','#b388ff'], ['Source','KEY_SOURCE','#7ee8ff'], ['HDMI','KEY_HDMI','#ffd36e'],
+    ['Ch +','KEY_CHUP','#ff6ec7'], ['Ch −','KEY_CHDOWN','#ff6ec7'], ['Guide','KEY_GUIDE','#6dffb0']] },
+};
+let curTv = localStorage.getItem('hosa.tv') || 'bed';
+function renderTv(){
+  const t = TVS[curTv];
+  $('tvname').innerHTML = Object.entries(TVS).map(([k,v]) => `<a class="lnk" data-tv="${k}" style="margin-left:8px;${k===curTv?'color:#fff;text-shadow:0 0 8px var(--pink)':'opacity:.5'}">${v.label}</a>`).join('');
+  $('apps').innerHTML = t.apps.map(([n,id,c]) => `<button class="app" data-app="${id}" style="box-shadow:inset 0 -2px 0 ${c};border-color:${c}66">${n}</button>`).join('');
+  $('tvfind').style.visibility = curTv === 'main' ? '' : 'hidden';
+}
+$('tvname').onclick = e => { const k = e.target.dataset.tv; if (k){ curTv = k; localStorage.setItem('hosa.tv', k); renderTv(); tvInfo(); } };
+renderTv();
+const keyFor = k => (TVS[curTv].map || {})[k] || k;
 let tvOn = false;
 function tvStatus(msg, state){ $('tvmsg').textContent = msg; $('tvdot').className = 'dot' + (state === true ? ' on' : state === false ? ' off' : ''); }
 async function tvCall(path, label){
   tvStatus(label + '...');
   try {
-    const r = await fetch('tv/' + path, {method: path === 'scan' || path === 'info' ? 'GET' : 'POST'});
+    const r = await fetch(TVS[curTv].base + path, {method: path === 'scan' || path === 'info' ? 'GET' : 'POST'});
     const j = await r.json();
     tvStatus(j.ok ? (j.msg || 'Done') : j.msg, j.ok ? true : false);
     return j;
@@ -620,15 +634,19 @@ async function tvCall(path, label){
 }
 async function tvInfo(){
   try {
-    const j = await (await fetch('tv/info')).json();
+    const j = await (await fetch(TVS[curTv].base + 'info')).json();
     tvOn = j.ok && j.power === 'on';
     if (j.ok) tvStatus(`${j.name || 'TV'} · ${j.power === 'on' ? 'ON' : 'STANDBY'}${j.paired ? '' : ' · first button press asks "Allow?" on TV'}`, j.power === 'on');
     else tvStatus('TV offline. Press power or the radar to find it.', false);
   } catch(e){ tvStatus('TV offline. Press power or the radar to find it.', false); }
 }
-document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tvCall('key/' + b.dataset.k, b.title || b.dataset.k.replace('KEY_','')));
-$('apps').onclick = e => { const b = e.target.closest('[data-app]'); if (b) tvCall('launch/' + b.dataset.app, 'Launching ' + b.textContent); };
-$('pwr').onclick = async () => { if (tvOn) { await tvCall('key/KEY_POWER', 'Power off'); tvOn = false; } else { await tvCall('wake', 'Waking TV'); setTimeout(tvInfo, 6000); } };
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tvCall('key/' + keyFor(b.dataset.k), b.title || b.dataset.k.replace('KEY_','')));
+$('apps').onclick = e => { const b = e.target.closest('[data-app]'); if (!b) return;
+  const id = b.dataset.app; if (id.startsWith('KEY_')) tvCall('key/' + id, b.textContent); else tvCall('launch/' + id, 'Launching ' + b.textContent); };
+$('pwr').onclick = async () => {
+  if (tvOn) { await tvCall('key/' + keyFor('KEY_POWER'), 'Power off'); tvOn = false; }
+  else if (curTv === 'bed') tvStatus('This 2013 TV can only be turned on with its own remote', false);
+  else { await tvCall('wake', 'Waking TV'); setTimeout(tvInfo, 6000); } };
 $('tvfind').onclick = async () => { await tvCall('scan', 'Scanning Wi-Fi for the TV'); tvInfo(); };
 tvInfo(); setInterval(tvInfo, 30000);
 
