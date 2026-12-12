@@ -16,16 +16,13 @@ Dylan got his new PC (Acer, Harvey Norman, about €2,200, i7, RTX 5070, 16 GB R
 - Scout-page morning task is not moved (project paused). Fixed copy kept in `PC setup/claude/scheduled-tasks/` (it pointed at the old `Scout page.md` name).
 - Fixed `CLAUDE.md` pointing at the old `Scout page.md` name. All 8 open session logs marked summarized.
 
-## New PC set up (12 Dec, later)
-- Checked: vault cloned and in sync with GitHub, setup.ps1 ran fully (skill, hook, memory, tools, whisper model, Command Center live on 8777, git identity).
-- Phone remote: PC Wi-Fi IP is **192.168.1.8**, link `http://192.168.1.8:8777/remote` (tested, works), put in [[Command Center]].
-- Blender MCP done: uv installed (winget), add-on `MCP for Blender` installed + enabled in Blender 5.3.1 by script, registered in Claude's user config (`~/.claude.json`, server `blender`, telemetry off). New **Blender for Claude** shortcut (desktop + Start menu) opens Blender with the MCP already connected (tested: port 9876 listens). Restart the Claude app once to load it.
-- Snag fixed: uv couldn't install Python inside the Claude app's private AppData copy, so uv's folders live in `~/Tools/uv` (set in the MCP config).
+## Mix-up and old laptop wipe (12 Dec, later)
+- A "set up this PC" chat ran on the **old laptop** (MARIAS-LAPTOP, Samsung), not the new PC. Claude set up Blender MCP there and wrongly reported the new PC as done. Caught when Dylan said he was on the laptop. Notes corrected; the tested Blender MCP steps and helper scripts are saved (`PC setup/tools/blender-mcp-*.py`, [[Blender MCP setup]]).
+- The laptop is going to family (it was Mam's, her work files stay). Claude removed Dylan's Hosa setup from it, not a full reset. `PC setup/old-laptop-cleanup.ps1` is the reusable script.
 
 ## Follow-ups
-- [x] Dylan: follow "Move to the new PC" in [[HANDOVER]] (done 12 Dec)
-- [x] Claude (new PC): new phone-remote IP, then Blender MCP setup (done 12 Dec)
-- [ ] Dylan: restart the Claude app so the Blender tools show up, then open "Blender for Claude" and ask for a test model
+- [ ] Dylan: follow "Move to the new PC" in [[HANDOVER]] on the new Acer (install Git, Obsidian, Claude; clone; run setup.ps1)
+- [ ] Claude (new PC): check computer name first, then phone-remote IP, then Blender MCP setup
 - [x] 8 dropped plugins removed from claude.ai by Claude (12 Dec), Gmail kept. Superpowers is installed only in this laptop's Claude app, not the account, so it won't come to the new PC
 - [ ] Dylan: HF token, CONNECT SPOTIFY, TikTok sign-in in the browser pane
 - [ ] Old laptop: close Obsidian / turn off Obsidian Git after the move
