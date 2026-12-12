@@ -35,3 +35,4 @@ updated: 2026-12-10
 - Video tools are in `C:\Users\dylan\Tools\hosa-video` (yt-dlp, whisper.cpp). Use the video-learner skill to read TikToks/YouTube for free; save vidIQ credits for visuals. Keep big programs out of the vault (git backups). (2026-12-11)
 - Dylan hates repeating himself and wants lean setups: drop filler ideas and weaker-copy plugins, archive instead of piling up. New PC (Acer, i7, RTX 5070, 16 GB, 512 GB) from 12 Dec 2026; `PC setup/setup.ps1` rebuilds Claude's non-vault bits. (2026-12-12)
 - ALWAYS do the work yourself without asking Dylan unless only he can do it (passwords, codes, approvals). Get everything ready up to his one click or paste. (2026-12-12)
+- New PC: the Claude app keeps a private copy of AppData, so tools that install into AppData (like uv's Python) can break; point them at `~/Tools` instead (12 Dec 2026).

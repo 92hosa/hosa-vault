@@ -24,10 +24,9 @@ New Acer desktop from Harvey Norman (12 Dec 2026, about €2,200): Intel i7, RTX
 
 **Only Dylan can do these (once):** Hugging Face token (run `03 Areas/Arena Rush game/tools/save-hf-token.ps1`, paste the token), CONNECT SPOTIFY on the Command Center, sign in to TikTok in Claude's browser pane, remove the dropped plugins (list in `07 Reference/Skill library.md`, "Plugin cleanup").
 
-### For Claude on the first session on the new PC
-- Check `PC setup/setup.ps1` ran: `~/.claude/skills/video-learner`, `~/.claude/hooks/shrink.ps1`, `~/Tools/hosa-video/yt-dlp.exe`, `~/Tools/blender-5.3.1-windows-x64/blender.exe`. If not, run it.
-- Phone remote: the PC's Wi-Fi IP changed. Find it (`ipconfig`), update the phone link in `03 Areas/Command Center/Command Center.md`.
-- Then set up the **Blender MCP** (`07 Reference/Guides/Blender MCP setup.md`), approved for this PC.
+### New PC status (12 Dec 2026): set up
+- Done by Claude: setup.ps1 checked (all in place), phone remote link `http://192.168.1.8:8777/remote`, **Blender MCP** set up (`07 Reference/Guides/Blender MCP setup.md`, "Blender for Claude" shortcut). Details in `09 Records/2026-12-12 New PC handoff.md`.
+- Dylan: restart the Claude app once so the Blender tools load.
 - The scout-page morning task is **not** on the new PC. When the scout page goes back to active, recreate it from `PC setup/claude/scheduled-tasks/scout-post-morning-draft.md` (daily 8:30, Sonnet).
 
 ## What's set up
@@ -52,7 +51,7 @@ Archived on 12 Dec (in `99 Archive/Ideas`, with reasons): Bitcoin mining, Dropsh
 
 ## Open tasks
 1. Arena Rush: Nova reference sheet, then Nova HD.
-2. Blender MCP on the new PC.
+2. Blender MCP: done. Try a first model ("Blender for Claude" shortcut).
 3. ChatGPT export: `01 Inbox/ChatGPT export to-do.md`.
 4. Money: claim the Rent Tax Credit (Revenue myAccount), check the first payslip, update `03 Areas/Money.md`. Savings plan: `04 Plans/Savings plan.md`.
 5. Apply for the learner permit (NDLS) so the 6-month clock starts.

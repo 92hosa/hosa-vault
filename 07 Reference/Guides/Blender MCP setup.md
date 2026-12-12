@@ -5,19 +5,22 @@ tags: [guide, skill]
 
 Lets Claude drive Blender and build 3D models for [[Arena Rush]] and [[Roblox games]]. Approved 11 Dec. See [[Skill library]].
 
-The old PC has neither Blender nor `uv`, so the setup happens on the new PC. In a chat on the new PC, say "set up Blender MCP" and Claude does steps 1, 2 and 4. You click any Windows "allow changes" prompts and do step 3.
+**Status: done on the new PC (12 Dec 2026).** Claude did all of it.
 
-## Steps
-1. **Install Blender** (free, about 350 MB, from blender.org): `winget install BlenderFoundation.Blender`
-2. **Install uv** (about 20 MB, runs the MCP): `winget install astral-sh.uv`
-3. **Blender add-on (you do this):**
-   - Download `addon.py` from github.com/ahujasid/blender-mcp.
-   - In Blender, go to Edit, then Preferences, then Add-ons. Click "Install from disk" and pick `addon.py`. Tick "Blender MCP".
-   - In the 3D view, press N. Open the BlenderMCP tab and click **Connect to Claude**.
-4. **Connect it to Claude:** `claude mcp add blender --scope user -- uvx blender-mcp`. Then restart the Claude app.
+## What's in place
+- Blender 5.3.1 (portable): `~/Tools/blender-5.3.1-windows-x64`.
+- uv (runs the MCP), installed with winget. Its Python and cache live in `~/Tools/uv`, because uv can't install Python inside the Claude app's private AppData copy.
+- Add-on "MCP for Blender" (from github.com/ahujasid/blender-mcp, copy in `~/Tools/blender-mcp-addon/addon.py`), installed and enabled in Blender.
+- Claude config: server `blender` in `~/.claude.json` (`uvx --python 3.12 blender-mcp`, telemetry off).
+- **Blender for Claude** shortcut (desktop + Start menu): opens Blender with the MCP already connected (`autoconnect.py`), no N-panel clicking.
 
 ## Using it
-- Blender has to be open, with the add-on connected, while Claude works.
+- Open **Blender for Claude**, then ask Claude. Blender has to stay open while Claude works.
 - Ask for one thing at a time, for example "low-poly arena pillar". Big scenes take a few tries.
 - Export as `.fbx` or `.obj` for Roblox Studio.
-- The add-on lets Claude run code inside Blender, so only connect it when you want Claude building.
+- The add-on lets Claude run code inside Blender, so only open it when you want Claude building. Plain Blender (not the shortcut) stays unconnected.
+
+## If it breaks
+- Tools missing in Claude: restart the Claude app.
+- "Could not connect to Blender": open Blender with the shortcut, or press N in the 3D view, MCP for Blender tab, **Connect to Claude**.
+- Redo the add-on: `blender --background --python install_mcp.py -- addon.py` (Claude can do it).
