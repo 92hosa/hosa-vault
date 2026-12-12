@@ -31,3 +31,7 @@ updated: 2026-12-10
 - Dylan loves stars (star tattoo on his hand). Use a ★ motif in things made for him. The scout page is called "UGM Scout Page ★". (2026-12-11)
 - Skills Dylan sends: Claude installs clear wins itself, asks only about the few that need his call (caveman + score), and parks the rest in `07 Reference/Skill library.md`. Never make him sit through a long list. (2026-12-11)
 - Gaming-for-money (GTA content) is dropped. Dylan is getting a PC (11 Dec 2026) and wants to explore Roblox games and other PC money ideas. (2026-12-11)
+- Dylan hated the planets/space intro ("chemicals bonding"). He likes the idontvibecode look: black space, black hole HOME in the middle, notes as white star clusters. That's his start screen. (2026-12-11)
+- Video tools are in `C:\Users\dylan\Tools\hosa-video` (yt-dlp, whisper.cpp). Use the video-learner skill to read TikToks/YouTube for free; save vidIQ credits for visuals. Keep big programs out of the vault (git backups). (2026-12-11)
+- Dylan hates repeating himself and wants lean setups: drop filler ideas and weaker-copy plugins, archive instead of piling up. New PC (Acer, i7, RTX 5070, 16 GB, 512 GB) from 12 Dec 2026; `PC setup/setup.ps1` rebuilds Claude's non-vault bits. (2026-12-12)
+- ALWAYS do the work yourself without asking Dylan unless only he can do it (passwords, codes, approvals). Get everything ready up to his one click or paste. (2026-12-12)

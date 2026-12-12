@@ -35,5 +35,14 @@ Built the [[Command Center]] from the [[Hosa Command Center|brief]]: a local pag
 - [ ] The "this folder" link (opens the pics folder) only works after the server restarts once (restart the PC, or run `start.bat`)
 - [ ] Dylan: save some Jhené pics from Pinterest into `03 Areas/Command Center/Wallpapers`
 - [ ] Dylan: send the TikTok skill links, and Claude files them in [[Skill library]]
-- v3.1: space intro from the idontvibecode TikTok idea. Galaxy + home planet HOSA, click to dive in and land on the Command Center; small planets for the top projects; 🌌 dock button goes back to space.
-- Skill TikToks (19 links): vidIQ has only 36 credits (refills 16 Dec), and reading TikTok's internal page data got blocked. The plan is a free local reader (yt-dlp + whisper.cpp) once Dylan OKs the download. The link list is saved in [[Skill library]].
+- v3.1 planets intro: Dylan hated it ("looks like chemicals bonding"). Replaced by v3.2: the idontvibecode look (black hole HOME in the middle, vault notes as star clusters, orbit rings), and Obsidian now opens on it at startup.
+- Skill TikToks: all 19 reviewed with free local tools (yt-dlp + whisper.cpp in `C:\Users\dylan\Tools\hosa-video`; vidIQ only for the design video and 2 photo posts, 12 credits). Results in [[Skill library]]. New skill: video-learner.
+
+## Skills follow-up (11 Dec)
+- Usage-saver hook installed: `~/.claude/hooks/shrink.ps1` + PreToolUse in `~/.claude/settings.json`. Test, build and install output is cut to the last 80 lines. Tested working.
+- Blender MCP approved. The old PC has no Blender or uv, so it gets set up on the new PC: [[Blender MCP setup]].
+- Higgsfield skipped.
+- [ ] New PC: say "set up Blender MCP".
+- Plugin catalog: 5 picks (roblox-dev, Game Trend Skills, frontend-design, Website Design, animation-studio) offered on an install card. Dylan clicks Install; Claude can't turn on claude.ai plugins.
+- Screen check: all 16 TikToks read frame by frame with a free Windows OCR script (`Tools/hosa-video/ocr-video.ps1`, added to video-learner). Only small new finds (HyperFrames, Vercel/Supabase, creator-into-skill).
+- [ ] Comments: Dylan to log into TikTok in Claude's browser pane, then Claude reads them for free.

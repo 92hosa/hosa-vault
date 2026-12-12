@@ -1,0 +1,2 @@
+- [Low usage, no screenshots](low-usage-no-screenshots.md) — no screenshots unless asked; short focused chats
+- [Do the work yourself](do-the-work-yourself.md) — always do it; hand Dylan only the step only he can do
