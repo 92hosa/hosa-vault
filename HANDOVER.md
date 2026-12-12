@@ -1,6 +1,6 @@
 # HANDOVER: start here
 
-*Rewritten 12 Dec 2026 for the move to the new PC. Current state only; history is in `09 Records/`. Read this, then `CLAUDE.md`, `07 Reference/Lessons.md` and `About Me/`.*
+*Rewritten 12 Dec 2026 for the move to the new PC. Current state only; history is in `09 Records/`. Read this, then `CLAUDE.md`, `07 Reference/Claude Playbook.md`, `07 Reference/Lessons.md` and `About Me/`.*
 
 ## Who this is for
 **Dylan "Hosa" Idahosa**, 22, Dublin. Handle **92hosa**. Profile: `About Me/Profile.md`. Taste: `About Me/What Hosa is into.md`. Money: `03 Areas/Money.md`. People: `03 Areas/People.md`.
@@ -48,15 +48,13 @@ New Acer desktop from Harvey Norman (12 Dec 2026, about €2,200): Intel i7, RTX
 
 ## Projects (priority order, `Bases/Projects.base`)
 1. **Arena Rush** (active): `02 Projects/Arena Rush.md`, game brain `03 Areas/Arena Rush game/CLAUDE.md`. Next: Nova HD once `assets/reference/nova.png` exists (`/arena-round`).
-2. **UGM Scout Page ★** @hosaheardit (paused): `02 Projects/UGM Scout Page.md`, faceless stitch + end card.
+2. **Roblox games** (next, Lock-in 20): `06 Ideas/Roblox games.md`. Uses the same 3D skills (Blender MCP, CC0 models).
 
-## Ideas worth keeping (`06 Ideas`)
-Roblox games **20** (now possible on the PC, top pick after Arena Rush) · Artist growth service 10.7 · Clothing label 8 (after savings start) · Make my own music 6 · Websites for local businesses 6.
-Archived on 12 Dec (in `99 Archive/Ideas`, with reasons): Bitcoin mining, Dropshipping, Faceless TikTok Shop, Underground music scout page (it became the UGM Scout Page).
+**Fresh start, 12 Dec 2026:** everything else was left behind in `99 Archive/` (nothing deleted): UGM Scout Page + its notes, drafts, assets, €50 plan and trend report (`99 Archive/Scout page`), the ideas Artist growth service, Clothing label, Make my own music, Websites for local businesses (`99 Archive/Ideas`), and all briefs (`99 Archive/Briefs`). Everything *learned* stays live: [[Claude Playbook]] (how Claude keeps excelling) and [[Lessons]].
 
 ## Open tasks
 1. Arena Rush: Nova reference sheet, then Nova HD.
-2. Blender MCP on the new PC.
+2. Blender MCP: installed; first live test in a new chat with "Blender for Claude" open.
 3. ChatGPT export: `01 Inbox/ChatGPT export to-do.md`.
 4. Money: claim the Rent Tax Credit (Revenue myAccount), check the first payslip, update `03 Areas/Money.md`. Savings plan: `04 Plans/Savings plan.md`.
 5. Apply for the learner permit (NDLS) so the 6-month clock starts.

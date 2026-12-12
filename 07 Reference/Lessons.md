@@ -37,3 +37,5 @@ updated: 2026-12-10
 - ALWAYS do the work yourself without asking Dylan unless only he can do it (passwords, codes, approvals). Get everything ready up to his one click or paste. (2026-12-12)
 - New PC: the Claude app keeps a private copy of AppData, so tools that install into AppData (like uv's Python) can break; point them at `~/Tools` instead (12 Dec 2026).
 - Before any "new PC" or machine-specific work, check `$env:COMPUTERNAME` first. On 12 Dec 2026 Claude set up the old laptop (MARIAS-LAPTOP) thinking it was the new PC.
+- Never settle for a lesser option: if the best tool or route is blocked, unblock it or say what's needed; don't quietly downgrade. Dylan wants the best output every time. (2026-12-12)
+- Fresh start on the new PC: only Arena Rush + Roblox games stay live, the rest is archived. Keep the vault lean, but never lose what was learned: that lives in [[Claude Playbook]]. (2026-12-12)
