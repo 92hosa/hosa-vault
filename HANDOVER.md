@@ -26,7 +26,8 @@ New Acer desktop from Harvey Norman (12 Dec 2026, about €2,200): Intel i7, RTX
 
 **Only Dylan can do these (once):** Hugging Face token (run `03 Areas/Arena Rush game/tools/save-hf-token.ps1`, paste the token), CONNECT SPOTIFY on the Command Center, sign in to TikTok in Claude's browser pane, remove the dropped plugins (list in `07 Reference/Skill library.md`, "Plugin cleanup").
 
-### For Claude on the first session on the new PC (NOT done yet)
+### For Claude on the first session on the new PC (mostly done 12 Dec 2026)
+*Done on PC "HOSA": Git + Obsidian installed, vault cloned, setup.ps1 ran (all four checks pass), phone link `http://192.168.1.31:8777/remote` in Command Center.md, Blender MCP server added to `~/.claude.json`. Still open: `~/Tools/finish-setup.ps1` must run in a normal PowerShell window (Blender add-on, Blender for Claude shortcuts, Command Center Startup + Ctrl+Alt+H shortcuts all live in %APPDATA%, which the Claude app only sees a private copy of). Then restart the Claude app and test Blender (port 9876).*
 - First run `$env:COMPUTERNAME` and check it's the new Acer, not MARIAS-LAPTOP (on 12 Dec a "new PC" chat actually ran on the old laptop).
 - Check `PC setup/setup.ps1` ran: `~/.claude/skills/video-learner`, `~/.claude/hooks/shrink.ps1`, `~/Tools/hosa-video/yt-dlp.exe`, `~/Tools/blender-5.3.1-windows-x64/blender.exe`. If not, run it.
 - Phone remote: find the PC's Wi-Fi IP (`ipconfig`), update the phone link in `03 Areas/Command Center/Command Center.md`.

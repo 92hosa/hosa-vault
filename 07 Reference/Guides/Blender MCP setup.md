@@ -5,7 +5,7 @@ tags: [guide, skill]
 
 Lets Claude drive Blender and build 3D models for [[Arena Rush]] and [[Roblox games]]. Approved 11 Dec. See [[Skill library]].
 
-**Status: NOT on the new PC yet.** On 12 Dec it was set up and tested by mistake on the old laptop (the chat ran there), then removed. The steps below worked; Claude does all of them on the new PC.
+**Status (12 Dec 2026, new PC HOSA):** steps 1, 2, 4 done (uv installed, `blender` server in `~/.claude.json`, Python 3.12 + blender-mcp pre-downloaded into `~/Tools/uv`). Steps 3 and 5 need a real terminal outside the Claude app (Blender saves the add-on to %APPDATA%, which the app only sees a private copy of): run `~/Tools/finish-setup.ps1` in a normal PowerShell window if it hasn't run yet. Then step 6.
 
 ## Steps (Claude, on the new PC)
 1. Blender 5.3.1 is put in `~/Tools/blender-5.3.1-windows-x64` by `PC setup/setup.ps1`.
