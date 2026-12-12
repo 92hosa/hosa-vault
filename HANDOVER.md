@@ -20,7 +20,9 @@ New Acer desktop from Harvey Norman (12 Dec 2026, about €2,200): Intel i7, RTX
    It puts Claude's skill, usage-saver hook and memory in place, sets up the Command Center (starts with Windows, Ctrl + Alt + H) and downloads the free tools (yt-dlp, whisper model, Blender 5.3.1). About 600 MB, 5 to 10 minutes. If Windows Firewall asks about PowerShell, press Allow (that's for the phone remote).
 4. Obsidian: Open folder as vault → `Documents\Hosa Vault` → **Trust author and enable plugins**.
 5. Claude app → Code tab → folder `Documents\Hosa Vault` → say **"new PC, carry on"**.
-6. Old laptop: close Obsidian there (or turn off Obsidian Git), so two PCs don't both back up the vault.
+6. Old laptop (going to family, Mam's work stuff stays): copy off any personal files, then in PowerShell paste
+   `git -C "$HOME\Documents\Hosa Vault" pull; powershell -ExecutionPolicy Bypass -File "$HOME\Documents\Hosa Vault\PC setup\old-laptop-cleanup.ps1"`
+   It removes only Dylan's setup: vault, Claude, Obsidian, GitHub sign-in, HF token, tools, Command Center. Then remove Dylan's profile in Chrome/Edge (profile icon, gear, Remove), which signs out Google, TikTok, Spotify and the rest. If Dylan has his own Windows login on it, removing that account from Mam's login (Settings, Accounts, Other users) does all of this in one go.
 
 **Only Dylan can do these (once):** Hugging Face token (run `03 Areas/Arena Rush game/tools/save-hf-token.ps1`, paste the token), CONNECT SPOTIFY on the Command Center, sign in to TikTok in Claude's browser pane, remove the dropped plugins (list in `07 Reference/Skill library.md`, "Plugin cleanup").
 
